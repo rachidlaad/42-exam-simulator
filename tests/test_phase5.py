@@ -7,6 +7,7 @@ from exam_simulator.config import exam_config
 from exam_simulator.function_tests import harnesses
 from exam_simulator.grader import grade_pushed, grade_snapshot
 from exam_simulator.scheduler import select_exercises
+from exam_simulator.scheduler import canonical_exercise_key
 from exam_simulator.session import load_state
 from exam_simulator.workspace import create_workspace
 
@@ -24,6 +25,10 @@ def test_malloc_exercises_are_placed_at_end() -> None:
     assert [exercise.level for exercise in selected] == config["difficulty_plan"]
     assert all(exercise.requires_malloc for exercise in selected[-2:])
     assert len({exercise.id for exercise in selected}) == 10
+    assert len({canonical_exercise_key(exercise) for exercise in selected}) == 10
+    assert [exercise.level for exercise in selected] == sorted(
+        exercise.level for exercise in selected
+    )
 
 
 def test_practice_mode_exposes_all_subjects(tmp_path: Path) -> None:

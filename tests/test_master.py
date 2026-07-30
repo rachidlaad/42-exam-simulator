@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import json
+import random
 from pathlib import Path
 
+import pytest
 from rich.console import Console
 
 import exam_simulator.cli as cli_module
@@ -12,6 +14,7 @@ from exam_simulator.config import exam_config
 from exam_simulator.function_tests import harnesses
 from exam_simulator.grader import PROGRAM_TESTS, grade_snapshot
 from exam_simulator.session import load_state, save_state
+from exam_simulator.scheduler import canonical_exercise_key, select_exercises
 from exam_simulator.traces import grading
 from exam_simulator.workspace import create_workspace
 
@@ -127,6 +130,8 @@ def test_status_summarizes_points_failures_and_history(
     assert cli_module.status_command(["--workspace", str(workspace)]) == 0
     output = capture.export_text()
     assert "Points" in output and "10/100" in output
+    assert "Exam level" in output and "Level 2 of 10" in output
+    assert "Beginner" in output
     assert "Total failed attempts" in output and "4" in output
     assert "wrong output" in output
     assert "compilation error" in output
@@ -134,3 +139,24 @@ def test_status_summarizes_points_failures_and_history(
     assert "Previous exercises" in output
     assert "hello_exam" in output
     assert "Attempts" in output and "Failures" in output
+
+
+def test_scheduler_never_duplicates_or_decreases_difficulty() -> None:
+    config = exam_config()
+    for seed in range(100):
+        selected = select_exercises(
+            CATALOG,
+            rng=random.Random(seed),
+            difficulty_plan=config["difficulty_plan"],
+            malloc_exercises_at_end=config["malloc_exercises_at_end"],
+        )
+        keys = [canonical_exercise_key(exercise) for exercise in selected]
+        levels = [exercise.level for exercise in selected]
+        assert len(keys) == len(set(keys)) == 10
+        assert levels == sorted(levels)
+        assert all(exercise.requires_malloc for exercise in selected[-2:])
+
+
+def test_scheduler_rejects_a_decreasing_difficulty_plan() -> None:
+    with pytest.raises(ValueError, match="never decrease"):
+        select_exercises(CATALOG, difficulty_plan=[1, 3, 2, 4])

@@ -79,8 +79,11 @@ Uncommitted work and commits that have not been pushed are invisible to the
 grader. The required layout is exact: for example,
 `rendu/first_word/first_word.c`; placing the file directly in `rendu/` fails.
 Passing an exercise adds 10 points, keeps its subject visible, and unlocks the
-next subject. The last two positions are selected from reviewed exercises that
-require `malloc`.
+next subject. Exercises are canonically deduplicated, so neither an exact
+exercise nor an equivalent fixture can appear twice in one exam. Exam levels
+advance from 1 through 10, while difficulty is constrained to move only
+forward: Beginner → Intermediate → Advanced → Expert. The last two positions
+are selected from reviewed exercises that require `malloc`.
 
 Useful commands:
 

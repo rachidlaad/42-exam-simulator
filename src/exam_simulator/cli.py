@@ -29,6 +29,13 @@ from .workspace import create_workspace
 
 console = Console()
 
+DIFFICULTY_LABELS = {
+    1: "Beginner",
+    2: "Intermediate",
+    3: "Advanced",
+    4: "Expert",
+}
+
 
 def default_workspace() -> Path:
     configured = os.environ.get("EXAM_SIMULATOR_HOME")
@@ -94,8 +101,12 @@ def examshell(argv: Sequence[str] | None = None) -> int:
     console.print("[green]Authentication successful.[/green]")
     console.print(f"Score: {state.score}/100")
     console.print(
-        f"Exercise: {min(state.current_index + 1, len(state.selected_exercises))}"
+        f"Exam level: {min(state.current_index + 1, len(state.selected_exercises))}"
         f"/{len(state.selected_exercises)}"
+    )
+    console.print(
+        f"Difficulty: {DIFFICULTY_LABELS.get(state.current_level, 'Unknown')} "
+        f"({state.current_level}/4)"
     )
     console.print(f"Active exercise: {state.current_exercise}")
     console.print(f"Remaining time: {_remaining_label(state)}")
@@ -239,7 +250,16 @@ def status_command(argv: Sequence[str] | None = None) -> int:
             f"/{len(state.selected_exercises)} exercises",
         ),
         ("Current exercise", state.current_exercise or "complete"),
-        ("Current level", str(state.current_level)),
+        (
+            "Exam level",
+            f"Level {min(state.current_index + 1, len(state.selected_exercises))} "
+            f"of {len(state.selected_exercises)}",
+        ),
+        (
+            "Difficulty",
+            f"{DIFFICULTY_LABELS.get(state.current_level, 'Unknown')} "
+            f"({state.current_level}/4)",
+        ),
         ("Elapsed time", _format_duration(_elapsed_seconds(state))),
         ("Remaining time", _remaining_label(state)),
         ("Pushed commit", latest_pushed_commit(workspace) or "none"),
@@ -279,25 +299,27 @@ def status_command(argv: Sequence[str] | None = None) -> int:
     console.print(failure_table)
 
     history_table = Table(title="Previous exercises")
+    history_table.add_column("Exam level", justify="right")
     history_table.add_column("Exercise")
-    history_table.add_column("Level", justify="right")
+    history_table.add_column("Difficulty")
     history_table.add_column("Points", justify="right")
     history_table.add_column("Attempts", justify="right")
     history_table.add_column("Failures", justify="right")
     points_per_exercise = int(exam_config().get("points_per_exercise", 10))
     if state.passed_exercises:
-        for exercise_id in state.passed_exercises:
+        for exam_level, exercise_id in enumerate(state.passed_exercises, start=1):
             exercise = get_exercise(exercise_id)
             attempts = state.attempt_counts.get(exercise_id, 1)
             history_table.add_row(
+                str(exam_level),
                 exercise_id,
-                str(exercise.level),
+                DIFFICULTY_LABELS.get(exercise.level, "Unknown"),
                 str(points_per_exercise),
                 str(attempts),
                 str(max(0, attempts - 1)),
             )
     else:
-        history_table.add_row("No exercises passed yet", "-", "0", "0", "0")
+        history_table.add_row("-", "No exercises passed yet", "-", "0", "0", "0")
     console.print(history_table)
     event(workspace, "status_called")
     return 0
