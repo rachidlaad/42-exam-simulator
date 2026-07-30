@@ -1,0 +1,8 @@
+{
+  "duration_seconds": 10800,
+  "score_progression": {"1": 25, "2": 50, "3": 75, "4": 100},
+  "malloc_exercises_at_end": 2,
+  "docker_image": "exam-simulator-runner:latest",
+  "allow_host_fallback": false
+}
+
