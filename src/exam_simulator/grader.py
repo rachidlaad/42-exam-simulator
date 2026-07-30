@@ -4,13 +4,18 @@ from __future__ import annotations
 
 import tempfile
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from pathlib import Path
 
+from .catalog import get_exercise, get_subject
 from .compiler import compile_program, run_limited
+from .config import exam_config
+from .cooldown import apply_failure_cooldown, clear_cooldown, ensure_no_cooldown
 from .git_server import GitError, clone_latest_pushed
 from .models import Exercise
-from .session import load_state, save_state
-from .workspace import INITIAL_EXERCISE
+from .session import load_state, save_state, session_lock
+from .traces import event, git, grading
+from .workspace import expose_subject
 
 ALLOWED_REASONS = {
     "compilation error",
@@ -23,6 +28,13 @@ ALLOWED_REASONS = {
 
 PROGRAM_TESTS: dict[str, list[tuple[list[str], bytes]]] = {
     "hello_exam": [([], b"Hello Exam!\n")],
+    "echo_arg": [([], b"\n"), (["Piscine"], b"Piscine\n")],
+    "sign_label": [
+        (["-42"], b"negative\n"),
+        (["0"], b"zero\n"),
+        (["2147483647"], b"positive\n"),
+    ],
+    "countdown_exam": [([], b"9876543210\n")],
 }
 
 
@@ -74,20 +86,78 @@ def grade_snapshot(snapshot: Path, exercise: Exercise) -> GradeResult:
 
 
 def grade_pushed(workspace: Path) -> GradeResult:
-    state = load_state(workspace)
-    exercise = INITIAL_EXERCISE
-    if state.current_exercise != exercise.id:
-        return GradeResult(False, "compilation error")
-    try:
-        with clone_latest_pushed(workspace) as snapshot:
-            result = grade_snapshot(snapshot.path, exercise)
-            result = GradeResult(
-                result.accepted, result.reason, snapshot.commit, result.detail
-            )
-    except GitError:
-        return GradeResult(False, "compilation error")
-    state.last_graded_commit = result.commit
-    state.attempt_counts[exercise.id] = state.attempt_counts.get(exercise.id, 0) + 1
-    save_state(workspace, state)
-    return result
+    with session_lock(workspace):
+        state = load_state(workspace)
+        if state.finished or not state.current_exercise:
+            return GradeResult(False, "runtime error")
+        if state.mode == "exam":
+            ensure_no_cooldown(state)
+        exercise = get_exercise(state.current_exercise)
+        commit: str | None = None
+        try:
+            with clone_latest_pushed(workspace) as snapshot:
+                commit = snapshot.commit
+                git(workspace, "commit_graded", commit=commit, exercise=exercise.id)
+                result = grade_snapshot(snapshot.path, exercise)
+                result = GradeResult(
+                    result.accepted, result.reason, snapshot.commit, result.detail
+                )
+        except GitError:
+            result = GradeResult(False, "compilation error")
 
+        now = datetime.now(UTC)
+        state.last_graded_commit = commit
+        state.last_grading_time = now.isoformat()
+        state.attempt_counts[exercise.id] = (
+            state.attempt_counts.get(exercise.id, 0) + 1
+        )
+        grading(
+            workspace,
+            "grading_result",
+            exercise=exercise.id,
+            commit=commit,
+            reason=result.reason,
+            accepted=result.accepted,
+        )
+        if result.accepted:
+            _accept_exercise(workspace, state, exercise.id)
+        else:
+            state.consecutive_failures += 1
+            delay = apply_failure_cooldown(state, now=now) if state.mode == "exam" else 0
+            event(
+                workspace,
+                "cooldown_applied",
+                seconds=delay,
+                consecutive_failures=state.consecutive_failures,
+            )
+        save_state(workspace, state)
+        return result
+
+
+def _accept_exercise(workspace: Path, state, exercise_id: str) -> None:
+    clear_cooldown(state)
+    if exercise_id not in state.passed_exercises:
+        state.passed_exercises.append(exercise_id)
+    config = exam_config()
+    old_score = state.score
+    state.score = int(config["score_progression"][str(state.current_level)])
+    event(
+        workspace,
+        "exercise_pass",
+        exercise=exercise_id,
+        level=state.current_level,
+    )
+    event(workspace, "score_change", old=old_score, new=state.score)
+    if state.score >= 100 or state.current_level >= len(state.selected_exercises):
+        state.current_exercise = ""
+        return
+    state.current_level += 1
+    state.current_exercise = state.selected_exercises[state.current_level - 1]
+    next_exercise = get_exercise(state.current_exercise)
+    expose_subject(workspace, next_exercise, get_subject(next_exercise.id))
+    event(
+        workspace,
+        "exercise_unlocked",
+        exercise=next_exercise.id,
+        level=state.current_level,
+    )

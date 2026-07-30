@@ -3,17 +3,24 @@
 from __future__ import annotations
 
 import json
+import fcntl
 import os
 import tempfile
 import uuid
+from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Iterator
 
 from .models import SessionState
 
 
 class SessionError(RuntimeError):
     """Raised when session state cannot be used."""
+
+
+class SessionLocked(SessionError):
+    """Raised when another process owns the grading lock."""
 
 
 def utc_now() -> datetime:
@@ -25,14 +32,21 @@ def state_path(workspace: Path) -> Path:
 
 
 def create_state(
-    *, login: str, mode: str = "exam", duration_seconds: int = 10_800
+    *,
+    login: str,
+    mode: str = "exam",
+    duration_seconds: int = 10_800,
+    selected_exercises: list[str] | None = None,
 ) -> SessionState:
+    selected = selected_exercises or ["hello_exam"]
     return SessionState(
         session_id=str(uuid.uuid4()),
         login=login,
         started_at=utc_now().isoformat(),
         duration_seconds=0 if mode == "practice" else duration_seconds,
         mode=mode,
+        current_exercise=selected[0],
+        selected_exercises=selected,
     )
 
 
@@ -64,3 +78,18 @@ def save_state(workspace: Path, state: SessionState) -> None:
     finally:
         temporary.unlink(missing_ok=True)
 
+
+@contextmanager
+def session_lock(workspace: Path) -> Iterator[None]:
+    """Acquire the non-blocking exclusive lock used by ``grademe``."""
+    directory = workspace / ".exam"
+    directory.mkdir(parents=True, exist_ok=True)
+    with (directory / "grademe.lock").open("a+", encoding="utf-8") as stream:
+        try:
+            fcntl.flock(stream.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError as exc:
+            raise SessionLocked("Another grademe process is already running") from exc
+        try:
+            yield
+        finally:
+            fcntl.flock(stream.fileno(), fcntl.LOCK_UN)

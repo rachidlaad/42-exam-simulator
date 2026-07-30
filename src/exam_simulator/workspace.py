@@ -4,29 +4,17 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from .catalog import CATALOG, get_exercise, get_subject
+from .config import exam_config
 from .git_server import initialize_git_server
 from .models import Exercise
+from .scheduler import select_exercises
 from .session import create_state, save_state
+from .traces import event
 
 
-INITIAL_EXERCISE = Exercise(
-    id="hello_exam",
-    level=1,
-    assignment_name="hello_exam",
-    expected_files=["hello_exam.c"],
-    allowed_functions=["write"],
-    type="program",
-    subject_file="hello_exam.txt",
-    test_module="hello_exam",
-)
-
-INITIAL_SUBJECT = """Assignment name  : hello_exam
-Expected files   : hello_exam.c
-Allowed functions: write
---------------------------------------------------------------------------------
-
-Write a program that displays `Hello Exam!` followed by a newline.
-"""
+INITIAL_EXERCISE = get_exercise("hello_exam")
+INITIAL_SUBJECT = get_subject("hello_exam")
 
 
 def expose_subject(workspace: Path, exercise: Exercise, text: str) -> Path:
@@ -45,9 +33,29 @@ def create_workspace(
 ) -> None:
     for name in ("rendu", "subjects", "traces", ".exam"):
         (workspace / name).mkdir(parents=True, exist_ok=True)
+    selected = select_exercises(CATALOG)
+    configured_duration = int(exam_config().get("duration_seconds", duration_seconds))
     state = create_state(
-        login=login, mode=mode, duration_seconds=duration_seconds
+        login=login,
+        mode=mode,
+        duration_seconds=configured_duration,
+        selected_exercises=[exercise.id for exercise in selected],
     )
     save_state(workspace, state)
-    expose_subject(workspace, INITIAL_EXERCISE, INITIAL_SUBJECT)
+    active = get_exercise(state.current_exercise)
+    expose_subject(workspace, active, get_subject(active.id))
     initialize_git_server(workspace)
+    event(
+        workspace,
+        "session_start",
+        session_id=state.session_id,
+        login=state.login,
+        mode=state.mode,
+    )
+    for exercise in selected:
+        event(
+            workspace,
+            "exercise_selected",
+            exercise=exercise.id,
+            level=exercise.level,
+        )

@@ -5,14 +5,19 @@ from __future__ import annotations
 import argparse
 import getpass
 import os
+import math
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Sequence
 
 from rich.console import Console
+from rich.table import Table
 
 from .auth import authenticate
+from .cooldown import CooldownActive, remaining_cooldown
 from .grader import grade_pushed
-from .session import SessionError, load_state
+from .session import SessionError, SessionLocked, load_state, save_state
+from .traces import event
 from .workspace import create_workspace
 
 console = Console()
@@ -45,6 +50,7 @@ def examshell(argv: Sequence[str] | None = None) -> int:
     console.print("[green]Authentication successful.[/green]")
     console.print(f"Score: {state.score}/100")
     console.print(f"Active exercise: {state.current_exercise}")
+    console.print(f"Remaining time: {_remaining_label(state)}")
     console.print(f"Workspace: {workspace}")
     return 0
 
@@ -64,6 +70,16 @@ def grademe(argv: Sequence[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         result = grade_pushed(args.workspace.expanduser().resolve())
+    except CooldownActive as exc:
+        minutes, seconds = divmod(exc.seconds, 60)
+        console.print(
+            f"[yellow]You must wait {minutes:02d}:{seconds:02d} "
+            "before grading again.[/yellow]"
+        )
+        return 1
+    except SessionLocked as exc:
+        console.print(f"[yellow]{exc}[/yellow]")
+        return 1
     except SessionError as exc:
         console.print(f"[red]{exc}[/red]")
         return 2
@@ -79,11 +95,11 @@ def grademe_main() -> None:
 
 
 def status_main() -> None:
-    _not_implemented("status")
+    raise SystemExit(status_command())
 
 
 def finish_main() -> None:
-    _not_implemented("finish")
+    raise SystemExit(finish_command())
 
 
 def import_main() -> None:
@@ -92,3 +108,80 @@ def import_main() -> None:
 
 def reset_main() -> None:
     _not_implemented("exam-reset")
+
+
+def _elapsed_seconds(state) -> int:
+    started = datetime.fromisoformat(state.started_at)
+    return max(0, math.floor((datetime.now(UTC) - started).total_seconds()))
+
+
+def _format_duration(seconds: int) -> str:
+    hours, remainder = divmod(max(0, seconds), 3600)
+    minutes, seconds = divmod(remainder, 60)
+    return f"{hours:02d}:{minutes:02d}:{seconds:02d}"
+
+
+def _remaining_label(state) -> str:
+    if state.mode == "practice" or not state.duration_seconds:
+        return "unlimited"
+    return _format_duration(state.duration_seconds - _elapsed_seconds(state))
+
+
+def status_command(argv: Sequence[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="status")
+    parser.add_argument("--workspace", type=Path, default=default_workspace())
+    args = parser.parse_args(argv)
+    workspace = args.workspace.expanduser().resolve()
+    try:
+        state = load_state(workspace)
+    except SessionError as exc:
+        console.print(f"[red]{exc}[/red]")
+        return 2
+    table = Table(show_header=False)
+    rows = (
+        ("Login", state.login),
+        ("Mode", state.mode),
+        ("Score", f"{state.score}/100"),
+        ("Current exercise", state.current_exercise or "complete"),
+        ("Current level", str(state.current_level)),
+        ("Elapsed time", _format_duration(_elapsed_seconds(state))),
+        ("Remaining time", _remaining_label(state)),
+        ("Pushed commit", state.last_graded_commit or "none"),
+        (
+            "Attempts",
+            str(sum(state.attempt_counts.values())),
+        ),
+        ("Cooldown", f"{remaining_cooldown(state)} seconds"),
+        ("Passed exercises", ", ".join(state.passed_exercises) or "none"),
+        ("Finished", "yes" if state.finished else "no"),
+    )
+    for label, value in rows:
+        table.add_row(label, value)
+    console.print(table)
+    event(workspace, "status_called")
+    return 0
+
+
+def finish_command(argv: Sequence[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="finish")
+    parser.add_argument("--workspace", type=Path, default=default_workspace())
+    parser.add_argument("--yes", action="store_true")
+    args = parser.parse_args(argv)
+    workspace = args.workspace.expanduser().resolve()
+    try:
+        state = load_state(workspace)
+    except SessionError as exc:
+        console.print(f"[red]{exc}[/red]")
+        return 2
+    if not args.yes:
+        answer = input("Finish this exam? [y/N] ").strip().lower()
+        if answer not in {"y", "yes"}:
+            console.print("Exam continues.")
+            return 1
+    if not state.finished:
+        state.finished = True
+        state.finished_at = datetime.now(UTC).isoformat()
+        save_state(workspace, state)
+        event(workspace, "session_finish", final_score=state.score)
+    console.print(f"Exam finished. Final score: {state.score}/100")
+    return 0
