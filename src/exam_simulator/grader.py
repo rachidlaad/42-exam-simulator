@@ -143,6 +143,12 @@ def grade_pushed(workspace: Path) -> GradeResult:
         state = load_state(workspace)
         if state.finished or not state.current_exercise:
             return GradeResult(False, "runtime error")
+        if state.mode == "exam" and _exam_time_expired(state):
+            state.finished = True
+            state.finished_at = datetime.now(UTC).isoformat()
+            save_state(workspace, state)
+            event(workspace, "session_finish", reason="time_expired", final_score=state.score)
+            return GradeResult(False, "runtime error")
         if state.mode == "exam":
             ensure_no_cooldown(state)
         exercise = get_exercise(state.current_exercise)
@@ -171,6 +177,13 @@ def grade_pushed(workspace: Path) -> GradeResult:
             commit=commit,
             reason=result.reason,
             accepted=result.accepted,
+        )
+        grading(
+            workspace,
+            "compilation_result",
+            exercise=exercise.id,
+            commit=commit,
+            result="failed" if result.reason == "compilation error" else "passed",
         )
         if result.accepted:
             _accept_exercise(workspace, state, exercise.id)
@@ -203,6 +216,9 @@ def _accept_exercise(workspace: Path, state, exercise_id: str) -> None:
     event(workspace, "score_change", old=old_score, new=state.score)
     if state.score >= 100 or state.current_level >= len(state.selected_exercises):
         state.current_exercise = ""
+        state.finished = True
+        state.finished_at = datetime.now(UTC).isoformat()
+        event(workspace, "session_finish", reason="score_reached", final_score=state.score)
         return
     state.current_level += 1
     state.current_exercise = state.selected_exercises[state.current_level - 1]
@@ -214,3 +230,10 @@ def _accept_exercise(workspace: Path, state, exercise_id: str) -> None:
         exercise=next_exercise.id,
         level=state.current_level,
     )
+
+
+def _exam_time_expired(state) -> bool:
+    if not state.duration_seconds:
+        return False
+    started = datetime.fromisoformat(state.started_at)
+    return (datetime.now(UTC) - started).total_seconds() >= state.duration_seconds

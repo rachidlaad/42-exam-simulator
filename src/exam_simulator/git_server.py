@@ -52,6 +52,18 @@ def initialize_git_server(workspace: Path) -> None:
         run_git(["remote", "add", "origin", str(remote.resolve())], cwd=rendu)
 
 
+def latest_pushed_commit(workspace: Path) -> str | None:
+    remote = workspace / ".server" / "rendu.git"
+    if not remote.is_dir():
+        return None
+    try:
+        return run_git(
+            ["--git-dir", str(remote), "rev-parse", "refs/heads/main"]
+        ).stdout.strip()
+    except GitError:
+        return None
+
+
 @contextmanager
 def clone_latest_pushed(workspace: Path) -> Iterator[PushedSnapshot]:
     """Yield a temporary clone of the remote's latest pushed commit."""
@@ -66,4 +78,3 @@ def clone_latest_pushed(workspace: Path) -> Iterator[PushedSnapshot]:
         except GitError as exc:
             raise GitError("No pushed commit exists") from exc
         yield PushedSnapshot(path=clone, commit=commit)
-

@@ -14,7 +14,7 @@ import requests
 from bs4 import BeautifulSoup
 
 from .catalog import CATALOG_PATH, SUBJECTS_PATH
-from .config import project_root
+from .config import writable_exercises_dir
 from .models import Exercise
 
 DEFAULT_URL = "http://nigal.freeshell.org/42/exam-review.php"
@@ -109,7 +109,8 @@ def parse_html(html: str, source_url: str) -> tuple[list[dict[str, Any]], list[I
             "timeout_seconds": 2,
             "memory_limit_mb": 64,
             "requires_malloc": "malloc" in allowed_functions,
-            "test_module": exercise_id,
+            "test_module": "",
+            "gradable": False,
             "source_url": source_url,
             "imported_at": datetime.now(UTC).isoformat(),
             "reviewed": False,
@@ -159,7 +160,7 @@ def import_subjects(
     force: bool = False,
     http: Any = requests,
 ) -> ImportReport:
-    destination = destination or project_root() / "exercises"
+    destination = destination or writable_exercises_dir()
     cache = destination / "cache" / "exam-review.html"
     imported_at = datetime.now(UTC).isoformat()
     report = ImportReport(url, imported_at, downloaded=False)
@@ -212,4 +213,3 @@ def import_subjects(
     _write_json_atomic(catalog_path, document)
     _write_json_atomic(destination / "import-report.json", report.to_dict())
     return report
-

@@ -1,0 +1,10 @@
+#!/bin/sh
+
+# Keep untrusted stdout/stderr inside the memory-backed /tmp mount so the Docker
+# client never buffers an unbounded stream in the host process.
+"$@" >/tmp/student.stdout 2>/tmp/student.stderr
+result=$?
+head -c 1048577 /tmp/student.stdout
+head -c 1048577 /tmp/student.stderr >&2
+exit "$result"
+

@@ -74,6 +74,8 @@ def test_importer_parses_metadata_and_reports_unreliable_sections(
     tiny = document["exercises"][0]
     assert tiny["expected_files"] == ["tiny.c"]
     assert tiny["source_url"] == "https://example.test/exercises"
+    assert tiny["gradable"] is False
+    assert tiny["test_module"] == ""
     assert (tmp_path / "catalog" / "cache" / "exam-review.html").is_file()
     subject = (tmp_path / "catalog" / "subjects" / "tiny.txt").read_text()
     assert "Write a tiny program." in subject

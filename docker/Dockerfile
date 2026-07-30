@@ -6,6 +6,7 @@ RUN apt-get update \
 
 RUN useradd --create-home --uid 10001 --shell /usr/sbin/nologin runner
 
+COPY --chmod=0555 run-capped /usr/local/bin/run-capped
+
 USER 10001:10001
 WORKDIR /tmp
-

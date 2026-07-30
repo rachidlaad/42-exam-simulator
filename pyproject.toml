@@ -28,10 +28,28 @@ exam-reset = "exam_simulator.cli:reset_main"
 [tool.setuptools]
 package-dir = {"" = "src"}
 
+[tool.setuptools.data-files]
+"share/exam-simulator/config" = [
+  "config/cooldowns.yml",
+  "config/exam.yml",
+]
+"share/exam-simulator/exercises" = ["exercises/catalog.yml"]
+"share/exam-simulator/exercises/subjects" = [
+  "exercises/subjects/countdown_exam.txt",
+  "exercises/subjects/echo_arg.txt",
+  "exercises/subjects/ft_itoa.txt",
+  "exercises/subjects/ft_strdup.txt",
+  "exercises/subjects/hello_exam.txt",
+  "exercises/subjects/sign_label.txt",
+]
+"share/exam-simulator/exercises/graders" = [
+  "exercises/graders/ft_itoa.json",
+  "exercises/graders/ft_strdup.json",
+]
+
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.pytest.ini_options]
 addopts = "-q"
 testpaths = ["tests"]
-

@@ -6,6 +6,7 @@ import argparse
 import getpass
 import os
 import math
+import shutil
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Sequence
@@ -17,6 +18,7 @@ from .auth import authenticate
 from .catalog import get_exercise
 from .cooldown import CooldownActive, remaining_cooldown
 from .grader import grade_pushed
+from .git_server import latest_pushed_commit
 from .importer import DEFAULT_URL, import_subjects
 from .session import SessionError, SessionLocked, load_state, save_state
 from .sandbox import SandboxUnavailable
@@ -28,7 +30,13 @@ console = Console()
 
 def default_workspace() -> Path:
     configured = os.environ.get("EXAM_SIMULATOR_HOME")
-    return Path(configured).expanduser().resolve() if configured else Path.cwd() / "exam"
+    if configured:
+        return Path(configured).expanduser().resolve()
+    current = Path.cwd().resolve()
+    for candidate in (current, *current.parents):
+        if (candidate / ".exam" / "state.json").is_file():
+            return candidate
+    return current / "exam"
 
 
 def examshell(argv: Sequence[str] | None = None) -> int:
@@ -60,6 +68,11 @@ def examshell(argv: Sequence[str] | None = None) -> int:
             exercise = get_exercise(args.exercise)
         except KeyError:
             console.print(f"[red]Unknown exercise: {args.exercise}[/red]")
+            return 2
+        if not exercise.gradable:
+            console.print(
+                f"[red]{exercise.id} has no reviewed hidden grader yet.[/red]"
+            )
             return 2
         state.current_exercise = exercise.id
         state.current_level = exercise.level
@@ -135,7 +148,7 @@ def import_main() -> None:
 
 
 def reset_main() -> None:
-    _not_implemented("exam-reset")
+    raise SystemExit(reset_command())
 
 
 def import_command(argv: Sequence[str] | None = None) -> int:
@@ -195,7 +208,7 @@ def status_command(argv: Sequence[str] | None = None) -> int:
         ("Current level", str(state.current_level)),
         ("Elapsed time", _format_duration(_elapsed_seconds(state))),
         ("Remaining time", _remaining_label(state)),
-        ("Pushed commit", state.last_graded_commit or "none"),
+        ("Pushed commit", latest_pushed_commit(workspace) or "none"),
         (
             "Attempts",
             str(sum(state.attempt_counts.values())),
@@ -233,4 +246,38 @@ def finish_command(argv: Sequence[str] | None = None) -> int:
         save_state(workspace, state)
         event(workspace, "session_finish", final_score=state.score)
     console.print(f"Exam finished. Final score: {state.score}/100")
+    return 0
+
+
+def reset_command(argv: Sequence[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="exam-reset")
+    parser.add_argument("--workspace", type=Path, default=default_workspace())
+    parser.add_argument("--mode", choices=("exam", "practice"), default="exam")
+    parser.add_argument("--yes", action="store_true")
+    args = parser.parse_args(argv)
+    workspace = args.workspace.expanduser().resolve()
+    if workspace.exists() and not args.yes:
+        answer = input(
+            "Archive this session and create a fresh exam? [y/N] "
+        ).strip().lower()
+        if answer not in {"y", "yes"}:
+            console.print("Reset cancelled.")
+            return 1
+    archive: Path | None = None
+    if workspace.exists():
+        try:
+            state = load_state(workspace)
+            suffix = state.session_id.split("-", 1)[0]
+        except SessionError:
+            suffix = "unknown"
+        stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
+        archive = workspace.with_name(f"{workspace.name}-archive-{stamp}-{suffix}")
+        if archive.exists():
+            console.print(f"[red]Archive target already exists: {archive}[/red]")
+            return 2
+        shutil.move(str(workspace), str(archive))
+    create_workspace(workspace, mode=args.mode)
+    if archive:
+        console.print(f"Previous session archived at: {archive}")
+    console.print(f"Fresh {args.mode} session created at: {workspace}")
     return 0

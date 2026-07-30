@@ -1,0 +1,80 @@
+42 Piscine C exam simulator — recorded local demonstration
+===========================================================
+
+Docker was not active on this WSL host, so this trusted fixture-only run
+explicitly enabled the warned resource-limited host fallback.
+
+$ examshell --workspace ./demo/exam
+login: exam
+password:
+Authentication successful.
+Score: 0/100
+Active exercise: hello_exam
+Remaining time: 03:00:00
+Workspace: .../exam-simulator/demo/exam
+
+$ find ./demo/exam/subjects -maxdepth 1 -type f -printf '%f\n'
+hello_exam.txt
+
+$ cd ./demo/exam/rendu
+$ git add hello_exam
+$ git commit -m "submit incorrect fixture"
+[main (root-commit) 3d6c94a] submit incorrect fixture
+$ git push -u origin main
+ * [new branch] main -> main
+$ grademe
+WARNING: Docker is unavailable; using the less secure resource-limited host runner.
+NOT ACCEPTED (wrong output)
+
+$ git add hello_exam
+$ git commit -m "submit incorrect fixture again"
+[main d0619dd] submit incorrect fixture again
+$ git push
+$ grademe
+NOT ACCEPTED (wrong output)
+$ grademe
+You must wait 00:30 before grading again.
+
+$ git add hello_exam
+$ git commit -m "submit corrected fixture"
+[main cd6eaee] submit corrected fixture
+$ git push
+$ grademe
+You must wait 00:14 before grading again.
+
+[after the stored cooldown expires]
+$ grademe
+ACCEPTED
+$ find ../subjects -maxdepth 1 -type f -printf '%f\n' | sort
+echo_arg.txt
+hello_exam.txt
+$ status
+Score            25/100
+Current exercise echo_arg
+Passed exercises hello_exam
+
+$ git add echo_arg && git commit -m "submit echo_arg fixture" && git push
+$ grademe
+ACCEPTED
+$ status
+Score            50/100
+Current exercise ft_strdup
+
+$ git add ft_strdup && git commit -m "submit malloc fixture 1" && git push
+$ grademe
+ACCEPTED
+$ status
+Score            75/100
+Current exercise ft_itoa
+
+$ git add ft_itoa && git commit -m "submit malloc fixture 2" && git push
+$ grademe
+ACCEPTED
+$ status
+Score            100/100
+Current exercise complete
+Passed exercises hello_exam, echo_arg, ft_strdup, ft_itoa
+Finished         yes
+
+$ finish --yes
+Exam finished. Final score: 100/100

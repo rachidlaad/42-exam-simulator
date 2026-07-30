@@ -19,6 +19,7 @@ class Exercise:
     memory_limit_mb: int = 64
     requires_malloc: bool = False
     test_module: str = ""
+    gradable: bool = True
 
     @classmethod
     def from_dict(cls, value: dict[str, Any]) -> "Exercise":
@@ -61,4 +62,3 @@ class SessionState:
             if key in value
         }
         return cls(**fields)
-

@@ -17,7 +17,11 @@ def select_exercises(
     chooser = rng or random.SystemRandom()
     selected: list[Exercise] = []
     for level in range(1, 5):
-        candidates = [exercise for exercise in catalog if exercise.level == level]
+        candidates = [
+            exercise
+            for exercise in catalog
+            if exercise.level == level and exercise.gradable
+        ]
         if not candidates:
             raise ValueError(f"No exercises are available for level {level}")
         selected.append(chooser.choice(candidates))
@@ -27,7 +31,11 @@ def select_exercises(
         malloc_candidates = [
             exercise
             for exercise in catalog
-            if exercise.level == level and exercise.requires_malloc
+            if (
+                exercise.level == level
+                and exercise.requires_malloc
+                and exercise.gradable
+            )
         ]
         if malloc_candidates:
             selected[position] = chooser.choice(malloc_candidates)

@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 
-from .config import project_root
+from .config import find_data_file
 from .models import Exercise
 
 
-CATALOG_PATH = project_root() / "exercises" / "catalog.yml"
-SUBJECTS_PATH = project_root() / "exercises" / "subjects"
+CATALOG_PATH = find_data_file(Path("exercises") / "catalog.yml")
+SUBJECTS_PATH = CATALOG_PATH.parent / "subjects"
 
 
 def load_catalog() -> list[Exercise]:

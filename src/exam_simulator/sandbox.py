@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import math
 import pwd
 import resource
 import shutil
@@ -30,10 +31,12 @@ class ProcessResult:
     timed_out: bool = False
 
 
-def _limited_child(memory_limit_mb: int) -> None:
+def _limited_child(memory_limit_mb: int, cpu_limit_seconds: int) -> None:
     memory = memory_limit_mb * 1024 * 1024
     resource.setrlimit(resource.RLIMIT_AS, (memory, memory))
-    resource.setrlimit(resource.RLIMIT_CPU, (2, 2))
+    resource.setrlimit(
+        resource.RLIMIT_CPU, (cpu_limit_seconds, cpu_limit_seconds)
+    )
     resource.setrlimit(resource.RLIMIT_FSIZE, (2 * 1024 * 1024,) * 2)
     resource.setrlimit(resource.RLIMIT_NPROC, (16, 16))
     os.setsid()
@@ -51,24 +54,32 @@ def _run_limited_host(
     timeout_seconds: float,
     memory_limit_mb: int,
 ) -> ProcessResult:
-    try:
-        result = subprocess.run(
-            list(command),
-            cwd=cwd,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            timeout=timeout_seconds,
-            check=False,
-            preexec_fn=lambda: _limited_child(memory_limit_mb),
-        )
-    except subprocess.TimeoutExpired as exc:
+    with tempfile.TemporaryFile() as stdout, tempfile.TemporaryFile() as stderr:
+        try:
+            result = subprocess.run(
+                list(command),
+                cwd=cwd,
+                stdout=stdout,
+                stderr=stderr,
+                timeout=timeout_seconds,
+                check=False,
+                preexec_fn=lambda: _limited_child(
+                    memory_limit_mb, math.ceil(timeout_seconds) + 1
+                ),
+            )
+            returncode = result.returncode
+            timed_out = False
+        except subprocess.TimeoutExpired:
+            returncode = -1
+            timed_out = True
+        stdout.seek(0)
+        stderr.seek(0)
         return ProcessResult(
-            returncode=-1,
-            stdout=exc.stdout or b"",
-            stderr=exc.stderr or b"",
-            timed_out=True,
+            returncode=returncode,
+            stdout=stdout.read(1_048_577),
+            stderr=stderr.read(1_048_577),
+            timed_out=timed_out,
         )
-    return ProcessResult(result.returncode, result.stdout, result.stderr)
 
 
 class HostSandbox:
@@ -101,7 +112,9 @@ class HostSandbox:
                 memory_limit_mb=512,
             )
         with tempfile.TemporaryDirectory(prefix="exam-harness-") as temporary_name:
-            harness = Path(temporary_name) / "main.c"
+            harness_directory = Path(temporary_name)
+            harness_directory.chmod(0o755)
+            harness = harness_directory / "main.c"
             harness.write_text(harness_source, encoding="utf-8")
             return _run_limited_host(
                 [
@@ -234,6 +247,7 @@ class DockerSandbox:
     ) -> ProcessResult:
         with tempfile.TemporaryDirectory(prefix="exam-input-") as temporary_name:
             staging = Path(temporary_name)
+            staging.chmod(0o755)
             for filename in expected_files:
                 shutil.copy2(source_directory / filename, staging / filename)
             sources = [f"/input/{name}" for name in expected_files]
@@ -267,6 +281,7 @@ class DockerSandbox:
     def compile_object(self, source: Path, output: Path) -> ProcessResult:
         with tempfile.TemporaryDirectory(prefix="exam-input-") as temporary_name:
             staging = Path(temporary_name)
+            staging.chmod(0o755)
             shutil.copy2(source, staging / "source.c")
             output.parent.chmod(0o777)
             name = f"exam-object-{uuid.uuid4().hex}"
@@ -306,7 +321,9 @@ class DockerSandbox:
             memory_limit_mb=memory_limit_mb,
             mounts=[(executable.parent.resolve(), "/app", "readonly")],
         )
-        command.extend([f"/app/{executable.name}", *arguments])
+        command.extend(
+            ["/usr/local/bin/run-capped", f"/app/{executable.name}", *arguments]
+        )
         return self._run_container(
             command, name=name, timeout_seconds=timeout_seconds
         )

@@ -84,8 +84,15 @@ def _undefined_symbols(object_file: Path) -> list[str]:
 
 def validate_submission(assignment: Path, exercise: Exercise) -> ValidationResult:
     expected = set(exercise.expected_files)
-    actual_c = {path.name for path in assignment.glob("*.c")}
-    if actual_c != {name for name in expected if name.endswith(".c")}:
+    actual_c = {
+        str(path.relative_to(assignment))
+        for path in assignment.rglob("*.c")
+        if path.is_file() or path.is_symlink()
+    }
+    if (
+        actual_c != {name for name in expected if name.endswith(".c")}
+        or any(path.is_symlink() for path in assignment.rglob("*"))
+    ):
         return ValidationResult(False, "forbidden function", "additional source file")
     allowed = set(exercise.allowed_functions)
     with tempfile.TemporaryDirectory(prefix="exam-symbols-") as temporary_name:
