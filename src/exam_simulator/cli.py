@@ -16,6 +16,7 @@ from rich.table import Table
 from .auth import authenticate
 from .cooldown import CooldownActive, remaining_cooldown
 from .grader import grade_pushed
+from .importer import DEFAULT_URL, import_subjects
 from .session import SessionError, SessionLocked, load_state, save_state
 from .traces import event
 from .workspace import create_workspace
@@ -103,11 +104,32 @@ def finish_main() -> None:
 
 
 def import_main() -> None:
-    _not_implemented("exam-import-subjects")
+    raise SystemExit(import_command())
 
 
 def reset_main() -> None:
     _not_implemented("exam-reset")
+
+
+def import_command(argv: Sequence[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="exam-import-subjects")
+    parser.add_argument("--url", default=DEFAULT_URL)
+    parser.add_argument("--destination", type=Path)
+    parser.add_argument("--force", action="store_true")
+    args = parser.parse_args(argv)
+    report = import_subjects(
+        url=args.url,
+        destination=args.destination,
+        force=args.force,
+    )
+    console.print(f"Imported: {len(report.imported)}")
+    console.print(f"Preserved reviewed: {len(report.preserved_reviewed)}")
+    console.print(f"Unreliable sections: {len(report.issues)}")
+    if report.used_fallback:
+        console.print("[yellow]Network unavailable; local fallback catalog retained.[/yellow]")
+    elif report.used_cache:
+        console.print("[yellow]Network unavailable; cached HTML used.[/yellow]")
+    return 0
 
 
 def _elapsed_seconds(state) -> int:

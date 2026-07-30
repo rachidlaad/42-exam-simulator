@@ -1,0 +1,8 @@
+Assignment name  : sign_label
+Expected files   : sign_label.c
+Allowed functions: write
+--------------------------------------------------------------------------------
+
+Write a program that reads its first argument as a signed decimal integer and
+prints `negative`, `zero`, or `positive`, followed by a newline.
+

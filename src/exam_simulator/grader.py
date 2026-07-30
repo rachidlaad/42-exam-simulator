@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
+from .allowed_functions import validate_submission
 from .catalog import get_exercise, get_subject
 from .compiler import compile_program, run_limited
 from .config import exam_config
@@ -56,6 +57,9 @@ def grade_snapshot(snapshot: Path, exercise: Exercise) -> GradeResult:
         return GradeResult(False, "compilation error")
     if any(not (assignment / name).is_file() for name in exercise.expected_files):
         return GradeResult(False, "compilation error")
+    validation = validate_submission(assignment, exercise)
+    if not validation.valid:
+        return GradeResult(False, validation.reason, detail=validation.symbol)
 
     with tempfile.TemporaryDirectory(prefix="exam-build-") as temporary_name:
         build = Path(temporary_name)

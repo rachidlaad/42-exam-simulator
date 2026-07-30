@@ -1,0 +1,63 @@
+{
+  "source_url": "local://fixture-catalog",
+  "imported_at": null,
+  "exercises": [
+    {
+      "id": "hello_exam",
+      "level": 1,
+      "assignment_name": "hello_exam",
+      "expected_files": ["hello_exam.c"],
+      "allowed_functions": ["write"],
+      "type": "program",
+      "subject_file": "hello_exam.txt",
+      "timeout_seconds": 2,
+      "memory_limit_mb": 64,
+      "requires_malloc": false,
+      "test_module": "hello_exam",
+      "reviewed": true
+    },
+    {
+      "id": "echo_arg",
+      "level": 2,
+      "assignment_name": "echo_arg",
+      "expected_files": ["echo_arg.c"],
+      "allowed_functions": ["write"],
+      "type": "program",
+      "subject_file": "echo_arg.txt",
+      "timeout_seconds": 2,
+      "memory_limit_mb": 64,
+      "requires_malloc": false,
+      "test_module": "echo_arg",
+      "reviewed": true
+    },
+    {
+      "id": "sign_label",
+      "level": 3,
+      "assignment_name": "sign_label",
+      "expected_files": ["sign_label.c"],
+      "allowed_functions": ["write"],
+      "type": "program",
+      "subject_file": "sign_label.txt",
+      "timeout_seconds": 2,
+      "memory_limit_mb": 64,
+      "requires_malloc": false,
+      "test_module": "sign_label",
+      "reviewed": true
+    },
+    {
+      "id": "countdown_exam",
+      "level": 4,
+      "assignment_name": "countdown_exam",
+      "expected_files": ["countdown_exam.c"],
+      "allowed_functions": ["write"],
+      "type": "program",
+      "subject_file": "countdown_exam.txt",
+      "timeout_seconds": 2,
+      "memory_limit_mb": 64,
+      "requires_malloc": false,
+      "test_module": "countdown_exam",
+      "reviewed": true
+    }
+  ]
+}
+

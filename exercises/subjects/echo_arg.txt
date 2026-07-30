@@ -1,0 +1,8 @@
+Assignment name  : echo_arg
+Expected files   : echo_arg.c
+Allowed functions: write
+--------------------------------------------------------------------------------
+
+Write a program that displays its first argument followed by a newline.
+When no argument is supplied, display only a newline.
+

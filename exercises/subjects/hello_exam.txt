@@ -1,0 +1,7 @@
+Assignment name  : hello_exam
+Expected files   : hello_exam.c
+Allowed functions: write
+--------------------------------------------------------------------------------
+
+Write a program that displays `Hello Exam!` followed by a newline.
+

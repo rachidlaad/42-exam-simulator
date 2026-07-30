@@ -1,0 +1,7 @@
+Assignment name  : countdown_exam
+Expected files   : countdown_exam.c
+Allowed functions: write
+--------------------------------------------------------------------------------
+
+Write a program that displays the digits from 9 down to 0 followed by a newline.
+
