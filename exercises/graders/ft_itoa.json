@@ -1,0 +1,11 @@
+{
+  "groups": [
+    "zero",
+    "negative values",
+    "integer boundaries",
+    "repeated calls",
+    "malloc failure"
+  ],
+  "implementation": "exam_simulator.function_tests"
+}
+

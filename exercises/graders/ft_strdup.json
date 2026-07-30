@@ -1,0 +1,11 @@
+{
+  "groups": [
+    "standard",
+    "empty input",
+    "allocation correctness",
+    "repeated calls",
+    "malloc failure"
+  ],
+  "implementation": "exam_simulator.function_tests"
+}
+

@@ -1,63 +1,11 @@
-"""Compilation and resource-limited execution primitives."""
+"""Compiler facade routed through the configured sandbox."""
 
 from __future__ import annotations
 
-import os
-import pwd
-import resource
-import subprocess
-from dataclasses import dataclass
 from pathlib import Path
 from typing import Sequence
 
-
-@dataclass(frozen=True)
-class ProcessResult:
-    returncode: int
-    stdout: bytes
-    stderr: bytes
-    timed_out: bool = False
-
-
-def _limited_child(memory_limit_mb: int) -> None:
-    memory = memory_limit_mb * 1024 * 1024
-    resource.setrlimit(resource.RLIMIT_AS, (memory, memory))
-    resource.setrlimit(resource.RLIMIT_CPU, (2, 2))
-    resource.setrlimit(resource.RLIMIT_FSIZE, (2 * 1024 * 1024,) * 2)
-    resource.setrlimit(resource.RLIMIT_NPROC, (16, 16))
-    os.setsid()
-    if os.geteuid() == 0:
-        nobody = pwd.getpwnam("nobody")
-        os.setgroups([])
-        os.setgid(nobody.pw_gid)
-        os.setuid(nobody.pw_uid)
-
-
-def run_limited(
-    command: Sequence[str],
-    *,
-    cwd: Path,
-    timeout_seconds: float,
-    memory_limit_mb: int,
-) -> ProcessResult:
-    try:
-        result = subprocess.run(
-            list(command),
-            cwd=cwd,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            timeout=timeout_seconds,
-            check=False,
-            preexec_fn=lambda: _limited_child(memory_limit_mb),
-        )
-    except subprocess.TimeoutExpired as exc:
-        return ProcessResult(
-            returncode=-1,
-            stdout=exc.stdout or b"",
-            stderr=exc.stderr or b"",
-            timed_out=True,
-        )
-    return ProcessResult(result.returncode, result.stdout, result.stderr)
+from .sandbox import ProcessResult, get_sandbox
 
 
 def compile_program(
@@ -67,12 +15,33 @@ def compile_program(
     *,
     timeout_seconds: float = 10,
     memory_limit_mb: int = 512,
+    harness_source: str | None = None,
+    linker_flags: Sequence[str] = (),
 ) -> ProcessResult:
-    sources = [str(source_directory / name) for name in expected_files]
-    return run_limited(
-        ["cc", "-Wall", "-Wextra", "-Werror", *sources, "-o", str(output)],
-        cwd=output.parent,
+    del timeout_seconds, memory_limit_mb
+    return get_sandbox().compile(
+        source_directory,
+        expected_files,
+        output,
+        harness_source=harness_source,
+        linker_flags=linker_flags,
+    )
+
+
+def compile_object(source: Path, output: Path) -> ProcessResult:
+    return get_sandbox().compile_object(source, output)
+
+
+def run_program(
+    executable: Path,
+    arguments: Sequence[str],
+    *,
+    timeout_seconds: float,
+    memory_limit_mb: int,
+) -> ProcessResult:
+    return get_sandbox().execute(
+        executable,
+        arguments,
         timeout_seconds=timeout_seconds,
         memory_limit_mb=memory_limit_mb,
     )
-

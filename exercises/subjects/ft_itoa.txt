@@ -1,0 +1,12 @@
+Assignment name  : ft_itoa
+Expected files   : ft_itoa.c
+Allowed functions: malloc
+--------------------------------------------------------------------------------
+
+Write a function that converts an int to a newly allocated null-terminated
+decimal string.
+
+Your function must be declared as follows:
+
+char	*ft_itoa(int nbr);
+

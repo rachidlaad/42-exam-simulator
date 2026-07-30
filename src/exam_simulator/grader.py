@@ -9,9 +9,10 @@ from pathlib import Path
 
 from .allowed_functions import validate_submission
 from .catalog import get_exercise, get_subject
-from .compiler import compile_program, run_limited
+from .compiler import compile_program, run_program
 from .config import exam_config
 from .cooldown import apply_failure_cooldown, clear_cooldown, ensure_no_cooldown
+from .function_tests import harnesses
 from .git_server import GitError, clone_latest_pushed
 from .models import Exercise
 from .session import load_state, save_state, session_lock
@@ -53,14 +54,23 @@ class GradeResult:
 
 def grade_snapshot(snapshot: Path, exercise: Exercise) -> GradeResult:
     assignment = snapshot / exercise.assignment_name
-    if not assignment.is_dir():
+    if not assignment.is_dir() or assignment.is_symlink():
         return GradeResult(False, "compilation error")
-    if any(not (assignment / name).is_file() for name in exercise.expected_files):
+    if any(
+        not (assignment / name).is_file() or (assignment / name).is_symlink()
+        for name in exercise.expected_files
+    ):
         return GradeResult(False, "compilation error")
     validation = validate_submission(assignment, exercise)
     if not validation.valid:
         return GradeResult(False, validation.reason, detail=validation.symbol)
 
+    if exercise.type == "function":
+        return _grade_function(assignment, exercise)
+    return _grade_program(assignment, exercise)
+
+
+def _grade_program(assignment: Path, exercise: Exercise) -> GradeResult:
     with tempfile.TemporaryDirectory(prefix="exam-build-") as temporary_name:
         build = Path(temporary_name)
         executable = build / "submission"
@@ -74,9 +84,9 @@ def grade_snapshot(snapshot: Path, exercise: Exercise) -> GradeResult:
             return GradeResult(False, "compilation error")
 
         for arguments, expected_stdout in PROGRAM_TESTS.get(exercise.id, []):
-            executed = run_limited(
-                [str(executable), *arguments],
-                cwd=build,
+            executed = run_program(
+                executable,
+                arguments,
                 timeout_seconds=exercise.timeout_seconds,
                 memory_limit_mb=exercise.memory_limit_mb,
             )
@@ -85,7 +95,46 @@ def grade_snapshot(snapshot: Path, exercise: Exercise) -> GradeResult:
             if executed.returncode:
                 return GradeResult(False, "runtime error")
             if executed.stdout != expected_stdout:
-                return GradeResult(False, "wrong output")
+                return GradeResult(
+                    False,
+                    "wrong output",
+                    detail=f"arguments={arguments!r}: exact stdout mismatch",
+                )
+    return GradeResult(True, "accepted")
+
+
+def _grade_function(assignment: Path, exercise: Exercise) -> GradeResult:
+    for index, case in enumerate(harnesses(exercise.id)):
+        with tempfile.TemporaryDirectory(prefix="exam-build-") as temporary_name:
+            build = Path(temporary_name)
+            executable = build / "submission"
+            compiled = compile_program(
+                assignment,
+                exercise.expected_files,
+                executable,
+                harness_source=case.source,
+                linker_flags=case.linker_flags,
+            )
+            if compiled.timed_out or compiled.returncode:
+                return GradeResult(
+                    False, "compilation error", detail=f"group: {case.group}"
+                )
+            executed = run_program(
+                executable,
+                [],
+                timeout_seconds=exercise.timeout_seconds,
+                memory_limit_mb=exercise.memory_limit_mb,
+            )
+            if executed.timed_out:
+                return GradeResult(False, "timeout", detail=f"group: {case.group}")
+            if executed.returncode < 0 or executed.returncode >= 128:
+                return GradeResult(
+                    False, "runtime error", detail=f"group: {case.group}"
+                )
+            if executed.returncode or executed.stdout:
+                return GradeResult(
+                    False, "wrong output", detail=f"group: {case.group}"
+                )
     return GradeResult(True, "accepted")
 
 

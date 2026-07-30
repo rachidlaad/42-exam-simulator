@@ -8,7 +8,7 @@ import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
-from .compiler import run_limited
+from .compiler import compile_object
 from .models import Exercise
 
 COMPILER_SYMBOL_ALLOWLIST = {
@@ -76,7 +76,9 @@ def _undefined_symbols(object_file: Path) -> list[str]:
     symbols: list[str] = []
     for line in result.stdout.splitlines():
         symbol = line.split()[-1].split("@", 1)[0]
-        symbols.append(symbol.removeprefix("_"))
+        if symbol.startswith("_") and not symbol.startswith("__"):
+            symbol = symbol[1:]
+        symbols.append(symbol)
     return symbols
 
 
@@ -98,21 +100,7 @@ def validate_submission(assignment: Path, exercise: Exercise) -> ValidationResul
             if forbidden:
                 return ValidationResult(False, "forbidden function", forbidden)
             object_file = temporary / f"source-{index}.o"
-            compiled = run_limited(
-                [
-                    "cc",
-                    "-Wall",
-                    "-Wextra",
-                    "-Werror",
-                    "-c",
-                    str(source_path),
-                    "-o",
-                    str(object_file),
-                ],
-                cwd=temporary,
-                timeout_seconds=10,
-                memory_limit_mb=512,
-            )
+            compiled = compile_object(source_path, object_file)
             if compiled.timed_out or compiled.returncode:
                 return ValidationResult(False, "compilation error")
             for symbol in _undefined_symbols(object_file):
@@ -123,4 +111,3 @@ def validate_submission(assignment: Path, exercise: Exercise) -> ValidationResul
                 ):
                     return ValidationResult(False, "forbidden function", symbol)
     return ValidationResult(True)
-

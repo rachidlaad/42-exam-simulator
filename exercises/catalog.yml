@@ -57,7 +57,34 @@
       "requires_malloc": false,
       "test_module": "countdown_exam",
       "reviewed": true
+    },
+    {
+      "id": "ft_strdup",
+      "level": 3,
+      "assignment_name": "ft_strdup",
+      "expected_files": ["ft_strdup.c"],
+      "allowed_functions": ["malloc"],
+      "type": "function",
+      "subject_file": "ft_strdup.txt",
+      "timeout_seconds": 2,
+      "memory_limit_mb": 64,
+      "requires_malloc": true,
+      "test_module": "ft_strdup",
+      "reviewed": true
+    },
+    {
+      "id": "ft_itoa",
+      "level": 4,
+      "assignment_name": "ft_itoa",
+      "expected_files": ["ft_itoa.c"],
+      "allowed_functions": ["malloc"],
+      "type": "function",
+      "subject_file": "ft_itoa.txt",
+      "timeout_seconds": 2,
+      "memory_limit_mb": 64,
+      "requires_malloc": true,
+      "test_module": "ft_itoa",
+      "reviewed": true
     }
   ]
 }
-

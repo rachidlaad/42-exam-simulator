@@ -33,8 +33,12 @@ def create_workspace(
 ) -> None:
     for name in ("rendu", "subjects", "traces", ".exam"):
         (workspace / name).mkdir(parents=True, exist_ok=True)
-    selected = select_exercises(CATALOG)
-    configured_duration = int(exam_config().get("duration_seconds", duration_seconds))
+    config = exam_config()
+    selected = select_exercises(
+        CATALOG,
+        malloc_exercises_at_end=int(config.get("malloc_exercises_at_end", 0)),
+    )
+    configured_duration = int(config.get("duration_seconds", duration_seconds))
     state = create_state(
         login=login,
         mode=mode,
@@ -42,8 +46,12 @@ def create_workspace(
         selected_exercises=[exercise.id for exercise in selected],
     )
     save_state(workspace, state)
-    active = get_exercise(state.current_exercise)
-    expose_subject(workspace, active, get_subject(active.id))
+    if mode == "practice":
+        for exercise in CATALOG:
+            expose_subject(workspace, exercise, get_subject(exercise.id))
+    else:
+        active = get_exercise(state.current_exercise)
+        expose_subject(workspace, active, get_subject(active.id))
     initialize_git_server(workspace)
     event(
         workspace,

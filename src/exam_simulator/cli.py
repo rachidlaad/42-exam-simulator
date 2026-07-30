@@ -14,10 +14,12 @@ from rich.console import Console
 from rich.table import Table
 
 from .auth import authenticate
+from .catalog import get_exercise
 from .cooldown import CooldownActive, remaining_cooldown
 from .grader import grade_pushed
 from .importer import DEFAULT_URL, import_subjects
 from .session import SessionError, SessionLocked, load_state, save_state
+from .sandbox import SandboxUnavailable
 from .traces import event
 from .workspace import create_workspace
 
@@ -33,6 +35,9 @@ def examshell(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="examshell")
     parser.add_argument("--mode", choices=("exam", "practice"), default="exam")
     parser.add_argument("--workspace", type=Path, default=default_workspace())
+    parser.add_argument(
+        "--exercise", help="select/skip to an exercise in practice mode"
+    )
     args = parser.parse_args(argv)
 
     login = input("login: ")
@@ -47,6 +52,19 @@ def examshell(argv: Sequence[str] | None = None) -> int:
     except SessionError:
         create_workspace(workspace, login=login, mode=args.mode)
         state = load_state(workspace)
+    if args.exercise:
+        if state.mode != "practice":
+            console.print("[red]--exercise is available only in practice mode.[/red]")
+            return 2
+        try:
+            exercise = get_exercise(args.exercise)
+        except KeyError:
+            console.print(f"[red]Unknown exercise: {args.exercise}[/red]")
+            return 2
+        state.current_exercise = exercise.id
+        state.current_level = exercise.level
+        state.finished = False
+        save_state(workspace, state)
 
     console.print("[green]Authentication successful.[/green]")
     console.print(f"Score: {state.score}/100")
@@ -71,6 +89,9 @@ def grademe(argv: Sequence[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         result = grade_pushed(args.workspace.expanduser().resolve())
+    except SandboxUnavailable as exc:
+        console.print(f"[red]{exc}[/red]")
+        return 2
     except CooldownActive as exc:
         minutes, seconds = divmod(exc.seconds, 60)
         console.print(
@@ -88,6 +109,12 @@ def grademe(argv: Sequence[str] | None = None) -> int:
         console.print("[bold green]ACCEPTED[/bold green]")
         return 0
     console.print(f"[bold red]NOT ACCEPTED[/bold red] ({result.reason})")
+    try:
+        state = load_state(args.workspace.expanduser().resolve())
+    except SessionError:
+        state = None
+    if state and state.mode == "practice" and result.detail:
+        console.print(f"[dim]{result.detail}[/dim]")
     return 1
 
 

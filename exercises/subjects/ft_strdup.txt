@@ -1,0 +1,11 @@
+Assignment name  : ft_strdup
+Expected files   : ft_strdup.c
+Allowed functions: malloc
+--------------------------------------------------------------------------------
+
+Reproduce the behavior of strdup. Return a newly allocated copy of src.
+
+Your function must be declared as follows:
+
+char	*ft_strdup(char *src);
+
