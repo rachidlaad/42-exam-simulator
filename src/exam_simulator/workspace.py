@@ -31,6 +31,7 @@ def create_workspace(
     mode: str = "exam",
     duration_seconds: int = 14_400,
     minimum_level: int = 1,
+    time_limit_enabled: bool = True,
 ) -> None:
     if minimum_level not in {1, 2, 3, 4}:
         raise ValueError("Minimum difficulty level must be between 1 and 4")
@@ -52,6 +53,7 @@ def create_workspace(
         duration_seconds=configured_duration,
         selected_exercises=[exercise.id for exercise in selected],
         minimum_level=minimum_level,
+        time_limit_enabled=time_limit_enabled,
     )
     state.current_level = selected[0].level
     save_state(workspace, state)
@@ -70,6 +72,7 @@ def create_workspace(
         login=state.login,
         mode=state.mode,
         minimum_level=state.minimum_level,
+        timer="enabled" if state.duration_seconds else "disabled",
     )
     for exercise in selected:
         event(

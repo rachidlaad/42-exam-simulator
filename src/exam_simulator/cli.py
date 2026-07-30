@@ -61,6 +61,15 @@ def _add_hard_option(parser: argparse.ArgumentParser) -> None:
     )
 
 
+def _add_timeoff_option(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
+        "-timeoff",
+        "--timeoff",
+        action="store_true",
+        help="disable the session deadline",
+    )
+
+
 def examshell(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="examshell")
     parser.add_argument("--mode", choices=("exam", "practice"), default="exam")
@@ -69,6 +78,7 @@ def examshell(argv: Sequence[str] | None = None) -> int:
         "--exercise", help="select/skip to an exercise in practice mode"
     )
     _add_hard_option(parser)
+    _add_timeoff_option(parser)
     args = parser.parse_args(argv)
 
     login = input("login: ")
@@ -86,6 +96,7 @@ def examshell(argv: Sequence[str] | None = None) -> int:
             login=login,
             mode=args.mode,
             minimum_level=args.minimum_level or 1,
+            time_limit_enabled=not args.timeoff,
         )
         state = load_state(workspace)
     if (
@@ -99,6 +110,15 @@ def examshell(argv: Sequence[str] | None = None) -> int:
             "workspace to archive it and start the requested difficulty.[/red]"
         )
         return 2
+    if (
+        args.timeoff
+        and state.mode == "exam"
+        and state.duration_seconds
+        and not state.finished
+    ):
+        state.duration_seconds = 0
+        save_state(workspace, state)
+        event(workspace, "timer_disabled", source="examshell")
     expected_count = int(exam_config().get("exercises_per_exam", 10))
     if state.mode == "exam" and len(state.selected_exercises) != expected_count:
         console.print(
@@ -148,6 +168,9 @@ def examshell(argv: Sequence[str] | None = None) -> int:
         "Minimum difficulty: "
         f"{DIFFICULTY_LABELS.get(state.minimum_level, 'Unknown')} "
         f"({state.minimum_level}/4)"
+    )
+    console.print(
+        f"Timer: {'enabled' if state.duration_seconds else 'disabled'}"
     )
     console.print(f"Active exercise: {state.current_exercise}")
     console.print(f"Remaining time: {_remaining_label(state)}")
@@ -290,6 +313,7 @@ def status_command(argv: Sequence[str] | None = None) -> int:
             f"{DIFFICULTY_LABELS.get(state.minimum_level, 'Unknown')} "
             f"({state.minimum_level}/4)",
         ),
+        ("Timer", "enabled" if state.duration_seconds else "disabled"),
         ("Points", f"{state.score}/100"),
         (
             "Progress",
@@ -419,9 +443,11 @@ def reset_command(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--mode", choices=("exam", "practice"), default="exam")
     parser.add_argument("--yes", action="store_true")
     _add_hard_option(parser)
+    _add_timeoff_option(parser)
     args = parser.parse_args(argv)
     workspace = args.workspace.expanduser().resolve()
     minimum_level = args.minimum_level
+    timer_off = args.timeoff
     if workspace.exists() and not args.yes:
         answer = input(
             "Archive this session and create a fresh exam? [y/N] "
@@ -436,6 +462,12 @@ def reset_command(argv: Sequence[str] | None = None) -> int:
             suffix = state.session_id.split("-", 1)[0]
             if minimum_level is None:
                 minimum_level = state.minimum_level
+            if (
+                not timer_off
+                and state.mode == "exam"
+                and not state.duration_seconds
+            ):
+                timer_off = True
         except SessionError:
             suffix = "unknown"
         stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
@@ -448,11 +480,13 @@ def reset_command(argv: Sequence[str] | None = None) -> int:
         workspace,
         mode=args.mode,
         minimum_level=minimum_level or 1,
+        time_limit_enabled=not timer_off,
     )
     if archive:
         console.print(f"Previous session archived at: {archive}")
     console.print(
         f"Fresh {args.mode} session created at Level "
-        f"{minimum_level or 1}+ in: {workspace}"
+        f"{minimum_level or 1}+ with timer "
+        f"{'disabled' if timer_off else 'enabled'} in: {workspace}"
     )
     return 0

@@ -76,6 +76,37 @@ def test_reset_can_start_a_hard_session(tmp_path: Path) -> None:
     assert all(get_exercise(item).level >= 3 for item in state.selected_exercises)
 
 
+def test_reset_can_disable_the_timer(tmp_path: Path) -> None:
+    workspace = tmp_path / "exam"
+    create_workspace(workspace)
+    assert (
+        reset_command(
+            [
+                "--workspace",
+                str(workspace),
+                "-timeoff",
+                "--yes",
+            ]
+        )
+        == 0
+    )
+    state = load_state(workspace)
+    assert state.mode == "exam"
+    assert state.duration_seconds == 0
+    assert not state.finished
+
+
+def test_timeoff_session_never_expires(tmp_path: Path) -> None:
+    workspace = tmp_path / "exam"
+    create_workspace(workspace, time_limit_enabled=False)
+    state = load_state(workspace)
+    state.started_at = (datetime.now(UTC) - timedelta(days=7)).isoformat()
+    save_state(workspace, state)
+    with pytest.raises(SubmissionUnavailable):
+        grade_pushed(workspace)
+    assert not load_state(workspace).finished
+
+
 def test_exam_time_expiration_finishes_session(tmp_path: Path) -> None:
     workspace = tmp_path / "exam"
     create_workspace(workspace)

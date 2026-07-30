@@ -50,13 +50,16 @@ def create_state(
     duration_seconds: int = 14_400,
     selected_exercises: list[str] | None = None,
     minimum_level: int = 1,
+    time_limit_enabled: bool = True,
 ) -> SessionState:
     selected = selected_exercises or ["hello_exam"]
     return SessionState(
         session_id=str(uuid.uuid4()),
         login=login,
         started_at=utc_now().isoformat(),
-        duration_seconds=0 if mode == "practice" else duration_seconds,
+        duration_seconds=(
+            0 if mode == "practice" or not time_limit_enabled else duration_seconds
+        ),
         mode=mode,
         minimum_level=minimum_level,
         current_exercise=selected[0],

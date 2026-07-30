@@ -66,7 +66,7 @@ def test_new_exam_has_ten_exercises_and_four_hours(tmp_path: Path) -> None:
 
 
 def test_master_version() -> None:
-    assert __version__ == "1.1.0"
+    assert __version__ == "1.2.0"
 
 
 @pytest.mark.parametrize("minimum_level", [1, 2, 3, 4])
@@ -91,6 +91,22 @@ def test_hard_mode_uses_only_requested_level_and_above(
 def test_hard_mode_rejects_an_invalid_minimum(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="between 1 and 4"):
         create_workspace(tmp_path / "exam", minimum_level=5)
+
+
+def test_timeoff_can_be_combined_with_hard_mode(tmp_path: Path) -> None:
+    workspace = tmp_path / "exam"
+    create_workspace(
+        workspace,
+        minimum_level=3,
+        time_limit_enabled=False,
+    )
+    state = load_state(workspace)
+    assert state.duration_seconds == 0
+    assert state.minimum_level == 3
+    assert all(
+        get_exercise(exercise_id).level >= 3
+        for exercise_id in state.selected_exercises
+    )
 
 
 def test_header_based_function_reaches_hidden_harness(tmp_path: Path) -> None:
@@ -176,6 +192,7 @@ def test_status_summarizes_points_failures_and_history(
     output = capture.export_text()
     assert "Points" in output and "10/100" in output
     assert "Minimum difficulty" in output and "Beginner" in output
+    assert "Timer" in output and "enabled" in output
     assert "Exam level" in output and "Level 2 of 10" in output
     assert "Beginner" in output
     assert "Total failed attempts" in output and "4" in output
@@ -291,3 +308,27 @@ def test_examshell_hard_does_not_replace_an_existing_session(
     assert current.session_id == original.session_id
     assert current.minimum_level == 1
     assert "was not overwritten" in capture.export_text()
+
+
+def test_examshell_timeoff_disables_an_existing_timer(
+    tmp_path: Path, monkeypatch
+) -> None:
+    workspace = tmp_path / "exam"
+    create_workspace(workspace)
+    original = load_state(workspace)
+    capture = Console(record=True, width=120)
+    monkeypatch.setattr(cli_module, "console", capture)
+    monkeypatch.setattr("builtins.input", lambda prompt: "exam")
+    monkeypatch.setattr(cli_module.getpass, "getpass", lambda prompt: "exam")
+    assert (
+        cli_module.examshell(
+            ["--workspace", str(workspace), "-timeoff"]
+        )
+        == 0
+    )
+    current = load_state(workspace)
+    assert current.session_id == original.session_id
+    assert current.duration_seconds == 0
+    output = capture.export_text()
+    assert "Timer: disabled" in output
+    assert "Remaining time: unlimited" in output

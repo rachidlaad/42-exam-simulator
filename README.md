@@ -105,6 +105,19 @@ exercises followed by two Level 4 exercises. Existing sessions are never
 silently replaced; use `exam-reset -hard 3 --yes` to archive a session and
 start a fresh Level 3+ exam in the same workspace.
 
+Disable the four-hour deadline with:
+
+```sh
+examshell -timeoff
+```
+
+The setting persists for that session and `status` reports an unlimited
+remaining time. It can be combined with difficulty filtering:
+
+```sh
+examshell -hard 3 -timeoff
+```
+
 Useful commands:
 
 ```sh
@@ -116,9 +129,9 @@ exam-import-subjects --url http://nigal.freeshell.org/42/exam-review.php
 
 `status` shows current points and progress, timing, pushed commit, current and
 total attempts, consecutive failures and cooldown, failure counts grouped by
-reason, the session's minimum difficulty, the most recent safe failure
-diagnostics, and a per-exercise history with attempts and failures. Future
-exercise names remain hidden in exam mode.
+reason, the session's minimum difficulty and timer state, the most recent safe
+failure diagnostics, and a per-exercise history with attempts and failures.
+Future exercise names remain hidden in exam mode.
 
 Every command accepts `--workspace PATH`. Alternatively, set
 `EXAM_SIMULATOR_HOME` to the exam workspace path.
