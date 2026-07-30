@@ -82,8 +82,8 @@ def parse_html(html: str, source_url: str) -> tuple[list[dict[str, Any]], list[I
         expected_files = [
             item.strip() for item in expected.group(1).split(",") if item.strip()
         ]
-        if not expected_files or any("*" in item for item in expected_files):
-            issues.append(ImportIssue(raw_name, "wildcard or missing expected files"))
+        if not expected_files:
+            issues.append(ImportIssue(raw_name, "missing expected files"))
             continue
         allowed_text = allowed.group(1).strip()
         allowed_functions = (

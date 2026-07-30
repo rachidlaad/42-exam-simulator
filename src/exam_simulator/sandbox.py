@@ -16,7 +16,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Sequence
 
-from .config import exam_config
+from .config import exam_config, runtime_temp_root
 
 
 class SandboxUnavailable(RuntimeError):
@@ -94,7 +94,11 @@ class HostSandbox:
         harness_source: str | None = None,
         linker_flags: Sequence[str] = (),
     ) -> ProcessResult:
-        sources = [str(source_directory / name) for name in expected_files]
+        sources = [
+            str(source_directory / name)
+            for name in expected_files
+            if name.endswith(".c")
+        ]
         if harness_source is None:
             return _run_limited_host(
                 [
@@ -111,7 +115,9 @@ class HostSandbox:
                 timeout_seconds=10,
                 memory_limit_mb=512,
             )
-        with tempfile.TemporaryDirectory(prefix="exam-harness-") as temporary_name:
+        with tempfile.TemporaryDirectory(
+            prefix="exam-harness-", dir=runtime_temp_root()
+        ) as temporary_name:
             harness_directory = Path(temporary_name)
             harness_directory.chmod(0o755)
             harness = harness_directory / "main.c"
@@ -245,12 +251,16 @@ class DockerSandbox:
         harness_source: str | None = None,
         linker_flags: Sequence[str] = (),
     ) -> ProcessResult:
-        with tempfile.TemporaryDirectory(prefix="exam-input-") as temporary_name:
+        with tempfile.TemporaryDirectory(
+            prefix="exam-input-", dir=runtime_temp_root()
+        ) as temporary_name:
             staging = Path(temporary_name)
             staging.chmod(0o755)
             for filename in expected_files:
                 shutil.copy2(source_directory / filename, staging / filename)
-            sources = [f"/input/{name}" for name in expected_files]
+            sources = [
+                f"/input/{name}" for name in expected_files if name.endswith(".c")
+            ]
             if harness_source is not None:
                 (staging / "main.c").write_text(harness_source, encoding="utf-8")
                 sources.append("/input/main.c")
@@ -279,10 +289,15 @@ class DockerSandbox:
             return self._run_container(command, name=name, timeout_seconds=15)
 
     def compile_object(self, source: Path, output: Path) -> ProcessResult:
-        with tempfile.TemporaryDirectory(prefix="exam-input-") as temporary_name:
+        with tempfile.TemporaryDirectory(
+            prefix="exam-input-", dir=runtime_temp_root()
+        ) as temporary_name:
             staging = Path(temporary_name)
             staging.chmod(0o755)
             shutil.copy2(source, staging / "source.c")
+            for header in source.parent.glob("*.h"):
+                if header.is_file() and not header.is_symlink():
+                    shutil.copy2(header, staging / header.name)
             output.parent.chmod(0o777)
             name = f"exam-object-{uuid.uuid4().hex}"
             command = self._base(

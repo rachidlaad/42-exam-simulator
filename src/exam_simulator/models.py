@@ -39,6 +39,7 @@ class SessionState:
     duration_seconds: int
     mode: str
     score: int = 0
+    current_index: int = 0
     current_level: int = 1
     current_exercise: str = "hello_exam"
     selected_exercises: list[str] = field(default_factory=lambda: ["hello_exam"])

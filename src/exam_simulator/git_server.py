@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterator, Sequence
 
+from .config import runtime_temp_root
 
 class GitError(RuntimeError):
     """Raised for a failed Git operation."""
@@ -70,7 +71,9 @@ def clone_latest_pushed(workspace: Path) -> Iterator[PushedSnapshot]:
     remote = workspace / ".server" / "rendu.git"
     if not remote.is_dir():
         raise GitError("The grading remote does not exist")
-    with tempfile.TemporaryDirectory(prefix="exam-pushed-") as temporary_name:
+    with tempfile.TemporaryDirectory(
+        prefix="exam-pushed-", dir=runtime_temp_root()
+    ) as temporary_name:
         clone = Path(temporary_name) / "rendu"
         run_git(["clone", "--quiet", str(remote), str(clone)])
         try:

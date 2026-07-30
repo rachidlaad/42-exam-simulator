@@ -11,12 +11,28 @@ from .models import Exercise
 
 CATALOG_PATH = find_data_file(Path("exercises") / "catalog.yml")
 SUBJECTS_PATH = CATALOG_PATH.parent / "subjects"
+REGISTRY_PATH = find_data_file(Path("exercises") / "graders" / "registry.json")
 
 
 def load_catalog() -> list[Exercise]:
     with CATALOG_PATH.open(encoding="utf-8") as stream:
         document = json.load(stream)
-    return [Exercise.from_dict(value) for value in document["exercises"]]
+    with REGISTRY_PATH.open(encoding="utf-8") as stream:
+        registry = json.load(stream)
+    programs = set(registry["programs"])
+    functions = set(registry["functions"])
+    exercises: list[Exercise] = []
+    for raw in document["exercises"]:
+        value = dict(raw)
+        exercise_id = value["id"]
+        value["gradable"] = exercise_id in programs or exercise_id in functions
+        if exercise_id in programs:
+            value["type"] = "program"
+        elif exercise_id in functions:
+            value["type"] = "function"
+        value["test_module"] = exercise_id if value["gradable"] else ""
+        exercises.append(Exercise.from_dict(value))
+    return exercises
 
 
 CATALOG = load_catalog()

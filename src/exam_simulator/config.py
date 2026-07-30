@@ -61,6 +61,14 @@ def writable_exercises_dir() -> Path:
     return user_data_root() / "exercises"
 
 
+def runtime_temp_root() -> Path:
+    """Prefer the native Linux temp filesystem, especially under WSL."""
+    configured = os.environ.get("EXAM_SIMULATOR_TMP_DIR")
+    root = Path(configured).expanduser().resolve() if configured else Path("/tmp")
+    root.mkdir(parents=True, exist_ok=True)
+    return root
+
+
 def load_config(name: str) -> dict[str, Any]:
     path = find_data_file(Path("config") / name)
     with path.open(encoding="utf-8") as stream:

@@ -1,90 +1,1526 @@
 {
-  "source_url": "local://fixture-catalog",
-  "imported_at": null,
   "exercises": [
     {
+      "allowed_functions": [
+        "write"
+      ],
+      "assignment_name": "aff_a",
+      "expected_files": [
+        "aff_a.c"
+      ],
+      "gradable": false,
+      "id": "aff_a",
+      "imported_at": "2026-07-30T12:37:00.079218+00:00",
+      "level": 1,
+      "memory_limit_mb": 64,
+      "requires_malloc": false,
+      "reviewed": false,
+      "source_url": "http://nigal.freeshell.org/42/exam-review.php",
+      "subject_file": "aff_a.txt",
+      "test_module": "",
+      "timeout_seconds": 2,
+      "type": "program"
+    },
+    {
+      "allowed_functions": [
+        "write"
+      ],
+      "assignment_name": "aff_first_param",
+      "expected_files": [
+        "aff_first_param.c"
+      ],
+      "gradable": false,
+      "id": "aff_first_param",
+      "imported_at": "2026-07-30T12:37:00.079848+00:00",
+      "level": 1,
+      "memory_limit_mb": 64,
+      "requires_malloc": false,
+      "reviewed": false,
+      "source_url": "http://nigal.freeshell.org/42/exam-review.php",
+      "subject_file": "aff_first_param.txt",
+      "test_module": "",
+      "timeout_seconds": 2,
+      "type": "program"
+    },
+    {
+      "allowed_functions": [
+        "write"
+      ],
+      "assignment_name": "aff_last_param",
+      "expected_files": [
+        "aff_last_param.c"
+      ],
+      "gradable": false,
+      "id": "aff_last_param",
+      "imported_at": "2026-07-30T12:37:00.079964+00:00",
+      "level": 1,
+      "memory_limit_mb": 64,
+      "requires_malloc": false,
+      "reviewed": false,
+      "source_url": "http://nigal.freeshell.org/42/exam-review.php",
+      "subject_file": "aff_last_param.txt",
+      "test_module": "",
+      "timeout_seconds": 2,
+      "type": "program"
+    },
+    {
+      "allowed_functions": [
+        "write"
+      ],
+      "assignment_name": "aff_z",
+      "expected_files": [
+        "aff_z.c"
+      ],
+      "gradable": false,
+      "id": "aff_z",
+      "imported_at": "2026-07-30T12:37:00.080351+00:00",
+      "level": 1,
+      "memory_limit_mb": 64,
+      "requires_malloc": false,
+      "reviewed": false,
+      "source_url": "http://nigal.freeshell.org/42/exam-review.php",
+      "subject_file": "aff_z.txt",
+      "test_module": "",
+      "timeout_seconds": 2,
+      "type": "program"
+    },
+    {
+      "allowed_functions": [
+        "write"
+      ],
+      "assignment_name": "ft_countdown",
+      "expected_files": [
+        "ft_countdown.c"
+      ],
+      "gradable": false,
+      "id": "ft_countdown",
+      "imported_at": "2026-07-30T12:37:00.079372+00:00",
+      "level": 1,
+      "memory_limit_mb": 64,
+      "requires_malloc": false,
+      "reviewed": false,
+      "source_url": "http://nigal.freeshell.org/42/exam-review.php",
+      "subject_file": "ft_countdown.txt",
+      "test_module": "",
+      "timeout_seconds": 2,
+      "type": "program"
+    },
+    {
+      "allowed_functions": [
+        "write"
+      ],
+      "assignment_name": "ft_print_numbers",
+      "expected_files": [
+        "ft_print_numbers.c"
+      ],
+      "gradable": false,
+      "id": "ft_print_numbers",
+      "imported_at": "2026-07-30T12:37:00.079474+00:00",
+      "level": 1,
+      "memory_limit_mb": 64,
+      "requires_malloc": false,
+      "reviewed": false,
+      "source_url": "http://nigal.freeshell.org/42/exam-review.php",
+      "subject_file": "ft_print_numbers.txt",
+      "test_module": "",
+      "timeout_seconds": 2,
+      "type": "function"
+    },
+    {
+      "allowed_functions": [
+        "write"
+      ],
+      "assignment_name": "hello",
+      "expected_files": [
+        "hello.c"
+      ],
+      "gradable": false,
+      "id": "hello",
+      "imported_at": "2026-07-30T12:37:00.079576+00:00",
+      "level": 1,
+      "memory_limit_mb": 64,
+      "requires_malloc": false,
+      "reviewed": false,
+      "source_url": "http://nigal.freeshell.org/42/exam-review.php",
+      "subject_file": "hello.txt",
+      "test_module": "",
+      "timeout_seconds": 2,
+      "type": "program"
+    },
+    {
+      "allowed_functions": [
+        "write"
+      ],
+      "assignment_name": "hello_exam",
+      "expected_files": [
+        "hello_exam.c"
+      ],
       "id": "hello_exam",
       "level": 1,
-      "assignment_name": "hello_exam",
-      "expected_files": ["hello_exam.c"],
-      "allowed_functions": ["write"],
-      "type": "program",
-      "subject_file": "hello_exam.txt",
-      "timeout_seconds": 2,
       "memory_limit_mb": 64,
       "requires_malloc": false,
+      "reviewed": true,
+      "subject_file": "hello_exam.txt",
       "test_module": "hello_exam",
-      "reviewed": true
+      "timeout_seconds": 2,
+      "type": "program"
     },
     {
+      "allowed_functions": [
+        "write"
+      ],
+      "assignment_name": "maff_alpha",
+      "expected_files": [
+        "maff_alpha.c"
+      ],
+      "gradable": false,
+      "id": "maff_alpha",
+      "imported_at": "2026-07-30T12:37:00.079700+00:00",
+      "level": 1,
+      "memory_limit_mb": 64,
+      "requires_malloc": false,
+      "reviewed": false,
+      "source_url": "http://nigal.freeshell.org/42/exam-review.php",
+      "subject_file": "maff_alpha.txt",
+      "test_module": "",
+      "timeout_seconds": 2,
+      "type": "program"
+    },
+    {
+      "allowed_functions": [
+        "write"
+      ],
+      "assignment_name": "maff_revalpha",
+      "expected_files": [
+        "maff_revalpha.c"
+      ],
+      "gradable": false,
+      "id": "maff_revalpha",
+      "imported_at": "2026-07-30T12:37:00.080072+00:00",
+      "level": 1,
+      "memory_limit_mb": 64,
+      "requires_malloc": false,
+      "reviewed": false,
+      "source_url": "http://nigal.freeshell.org/42/exam-review.php",
+      "subject_file": "maff_revalpha.txt",
+      "test_module": "",
+      "timeout_seconds": 2,
+      "type": "program"
+    },
+    {
+      "allowed_functions": [
+        "write"
+      ],
+      "assignment_name": "only_a",
+      "expected_files": [
+        "only_a.c"
+      ],
+      "gradable": false,
+      "id": "only_a",
+      "imported_at": "2026-07-30T12:37:00.080149+00:00",
+      "level": 1,
+      "memory_limit_mb": 64,
+      "requires_malloc": false,
+      "reviewed": false,
+      "source_url": "http://nigal.freeshell.org/42/exam-review.php",
+      "subject_file": "only_a.txt",
+      "test_module": "",
+      "timeout_seconds": 2,
+      "type": "program"
+    },
+    {
+      "allowed_functions": [
+        "write"
+      ],
+      "assignment_name": "only_z",
+      "expected_files": [
+        "only_z.c"
+      ],
+      "gradable": false,
+      "id": "only_z",
+      "imported_at": "2026-07-30T12:37:00.080225+00:00",
+      "level": 1,
+      "memory_limit_mb": 64,
+      "requires_malloc": false,
+      "reviewed": false,
+      "source_url": "http://nigal.freeshell.org/42/exam-review.php",
+      "subject_file": "only_z.txt",
+      "test_module": "",
+      "timeout_seconds": 2,
+      "type": "program"
+    },
+    {
+      "allowed_functions": [
+        "write"
+      ],
+      "assignment_name": "echo_arg",
+      "expected_files": [
+        "echo_arg.c"
+      ],
       "id": "echo_arg",
       "level": 2,
-      "assignment_name": "echo_arg",
-      "expected_files": ["echo_arg.c"],
-      "allowed_functions": ["write"],
-      "type": "program",
-      "subject_file": "echo_arg.txt",
-      "timeout_seconds": 2,
       "memory_limit_mb": 64,
       "requires_malloc": false,
+      "reviewed": true,
+      "subject_file": "echo_arg.txt",
       "test_module": "echo_arg",
-      "reviewed": true
+      "timeout_seconds": 2,
+      "type": "program"
     },
     {
+      "allowed_functions": [
+        "write"
+      ],
+      "assignment_name": "first_word",
+      "expected_files": [
+        "first_word.c"
+      ],
+      "gradable": false,
+      "id": "first_word",
+      "imported_at": "2026-07-30T12:37:00.081119+00:00",
+      "level": 2,
+      "memory_limit_mb": 64,
+      "requires_malloc": false,
+      "reviewed": false,
+      "source_url": "http://nigal.freeshell.org/42/exam-review.php",
+      "subject_file": "first_word.txt",
+      "test_module": "",
+      "timeout_seconds": 2,
+      "type": "program"
+    },
+    {
+      "allowed_functions": [
+        "write"
+      ],
+      "assignment_name": "ft_putstr",
+      "expected_files": [
+        "ft_putstr.c"
+      ],
+      "gradable": false,
+      "id": "ft_putstr",
+      "imported_at": "2026-07-30T12:37:00.081203+00:00",
+      "level": 2,
+      "memory_limit_mb": 64,
+      "requires_malloc": false,
+      "reviewed": false,
+      "source_url": "http://nigal.freeshell.org/42/exam-review.php",
+      "subject_file": "ft_putstr.txt",
+      "test_module": "",
+      "timeout_seconds": 2,
+      "type": "function"
+    },
+    {
+      "allowed_functions": [
+        "--------------------------------------------------------------------------------"
+      ],
+      "assignment_name": "ft_strcpy",
+      "expected_files": [
+        "ft_strcpy.c"
+      ],
+      "gradable": false,
+      "id": "ft_strcpy",
+      "imported_at": "2026-07-30T12:37:00.080445+00:00",
+      "level": 2,
+      "memory_limit_mb": 64,
+      "requires_malloc": false,
+      "reviewed": false,
+      "source_url": "http://nigal.freeshell.org/42/exam-review.php",
+      "subject_file": "ft_strcpy.txt",
+      "test_module": "",
+      "timeout_seconds": 2,
+      "type": "function"
+    },
+    {
+      "allowed_functions": [
+        "--------------------------------------------------------------------------------"
+      ],
+      "assignment_name": "ft_strlen",
+      "expected_files": [
+        "ft_strlen.c"
+      ],
+      "gradable": false,
+      "id": "ft_strlen",
+      "imported_at": "2026-07-30T12:37:00.080532+00:00",
+      "level": 2,
+      "memory_limit_mb": 64,
+      "requires_malloc": false,
+      "reviewed": false,
+      "source_url": "http://nigal.freeshell.org/42/exam-review.php",
+      "subject_file": "ft_strlen.txt",
+      "test_module": "",
+      "timeout_seconds": 2,
+      "type": "function"
+    },
+    {
+      "allowed_functions": [
+        "--------------------------------------------------------------------------------"
+      ],
+      "assignment_name": "ft_swap",
+      "expected_files": [
+        "ft_swap.c"
+      ],
+      "gradable": false,
+      "id": "ft_swap",
+      "imported_at": "2026-07-30T12:37:00.081269+00:00",
+      "level": 2,
+      "memory_limit_mb": 64,
+      "requires_malloc": false,
+      "reviewed": false,
+      "source_url": "http://nigal.freeshell.org/42/exam-review.php",
+      "subject_file": "ft_swap.txt",
+      "test_module": "",
+      "timeout_seconds": 2,
+      "type": "function"
+    },
+    {
+      "allowed_functions": [
+        "write"
+      ],
+      "assignment_name": "repeat_alpha",
+      "expected_files": [
+        "repeat_alpha.c"
+      ],
+      "gradable": false,
+      "id": "repeat_alpha",
+      "imported_at": "2026-07-30T12:37:00.080660+00:00",
+      "level": 2,
+      "memory_limit_mb": 64,
+      "requires_malloc": false,
+      "reviewed": false,
+      "source_url": "http://nigal.freeshell.org/42/exam-review.php",
+      "subject_file": "repeat_alpha.txt",
+      "test_module": "",
+      "timeout_seconds": 2,
+      "type": "program"
+    },
+    {
+      "allowed_functions": [
+        "write"
+      ],
+      "assignment_name": "rev_print",
+      "expected_files": [
+        "rev_print.c"
+      ],
+      "gradable": false,
+      "id": "rev_print",
+      "imported_at": "2026-07-30T12:37:00.081440+00:00",
+      "level": 2,
+      "memory_limit_mb": 64,
+      "requires_malloc": false,
+      "reviewed": false,
+      "source_url": "http://nigal.freeshell.org/42/exam-review.php",
+      "subject_file": "rev_print.txt",
+      "test_module": "",
+      "timeout_seconds": 2,
+      "type": "program"
+    },
+    {
+      "allowed_functions": [
+        "write"
+      ],
+      "assignment_name": "rot_13",
+      "expected_files": [
+        "rot_13.c"
+      ],
+      "gradable": false,
+      "id": "rot_13",
+      "imported_at": "2026-07-30T12:37:00.081038+00:00",
+      "level": 2,
+      "memory_limit_mb": 64,
+      "requires_malloc": false,
+      "reviewed": false,
+      "source_url": "http://nigal.freeshell.org/42/exam-review.php",
+      "subject_file": "rot_13.txt",
+      "test_module": "",
+      "timeout_seconds": 2,
+      "type": "program"
+    },
+    {
+      "allowed_functions": [
+        "write"
+      ],
+      "assignment_name": "rotone",
+      "expected_files": [
+        "rotone.c"
+      ],
+      "gradable": false,
+      "id": "rotone",
+      "imported_at": "2026-07-30T12:37:00.081543+00:00",
+      "level": 2,
+      "memory_limit_mb": 64,
+      "requires_malloc": false,
+      "reviewed": false,
+      "source_url": "http://nigal.freeshell.org/42/exam-review.php",
+      "subject_file": "rotone.txt",
+      "test_module": "",
+      "timeout_seconds": 2,
+      "type": "program"
+    },
+    {
+      "allowed_functions": [
+        "write",
+        "exit"
+      ],
+      "assignment_name": "search_and_replace",
+      "expected_files": [
+        "search_and_replace.c"
+      ],
+      "gradable": false,
+      "id": "search_and_replace",
+      "imported_at": "2026-07-30T12:37:00.080803+00:00",
+      "level": 2,
+      "memory_limit_mb": 64,
+      "requires_malloc": false,
+      "reviewed": false,
+      "source_url": "http://nigal.freeshell.org/42/exam-review.php",
+      "subject_file": "search_and_replace.txt",
+      "test_module": "",
+      "timeout_seconds": 2,
+      "type": "program"
+    },
+    {
+      "allowed_functions": [
+        "write"
+      ],
+      "assignment_name": "ulstr",
+      "expected_files": [
+        "ulstr.c"
+      ],
+      "gradable": false,
+      "id": "ulstr",
+      "imported_at": "2026-07-30T12:37:00.080945+00:00",
+      "level": 2,
+      "memory_limit_mb": 64,
+      "requires_malloc": false,
+      "reviewed": false,
+      "source_url": "http://nigal.freeshell.org/42/exam-review.php",
+      "subject_file": "ulstr.txt",
+      "test_module": "",
+      "timeout_seconds": 2,
+      "type": "program"
+    },
+    {
+      "allowed_functions": [
+        "write"
+      ],
+      "assignment_name": "alpha_mirror",
+      "expected_files": [
+        "alpha_mirror.c"
+      ],
+      "gradable": false,
+      "id": "alpha_mirror",
+      "imported_at": "2026-07-30T12:37:00.083286+00:00",
+      "level": 3,
+      "memory_limit_mb": 64,
+      "requires_malloc": false,
+      "reviewed": false,
+      "source_url": "http://nigal.freeshell.org/42/exam-review.php",
+      "subject_file": "alpha_mirror.txt",
+      "test_module": "",
+      "timeout_seconds": 2,
+      "type": "program"
+    },
+    {
+      "allowed_functions": [
+        "atoi",
+        "printf",
+        "write"
+      ],
+      "assignment_name": "do_op",
+      "expected_files": [
+        "*.c",
+        "*.h"
+      ],
+      "gradable": false,
+      "id": "do_op",
+      "imported_at": "2026-07-30T12:37:00.084038+00:00",
+      "level": 3,
+      "memory_limit_mb": 64,
+      "requires_malloc": false,
+      "reviewed": false,
+      "source_url": "http://nigal.freeshell.org/42/exam-review.php",
+      "subject_file": "do_op.txt",
+      "test_module": "",
+      "timeout_seconds": 2,
+      "type": "program"
+    },
+    {
+      "allowed_functions": [],
+      "assignment_name": "ft_atoi",
+      "expected_files": [
+        "ft_atoi.c"
+      ],
+      "gradable": false,
+      "id": "ft_atoi",
+      "imported_at": "2026-07-30T12:37:00.081649+00:00",
+      "level": 3,
+      "memory_limit_mb": 64,
+      "requires_malloc": false,
+      "reviewed": false,
+      "source_url": "http://nigal.freeshell.org/42/exam-review.php",
+      "subject_file": "ft_atoi.txt",
+      "test_module": "",
+      "timeout_seconds": 2,
+      "type": "function"
+    },
+    {
+      "allowed_functions": [
+        "--------------------------------------------------------------------------------"
+      ],
+      "assignment_name": "ft_strcmp",
+      "expected_files": [
+        "ft_strcmp.c"
+      ],
+      "gradable": false,
+      "id": "ft_strcmp",
+      "imported_at": "2026-07-30T12:37:00.084159+00:00",
+      "level": 3,
+      "memory_limit_mb": 64,
+      "requires_malloc": false,
+      "reviewed": false,
+      "source_url": "http://nigal.freeshell.org/42/exam-review.php",
+      "subject_file": "ft_strcmp.txt",
+      "test_module": "",
+      "timeout_seconds": 2,
+      "type": "function"
+    },
+    {
+      "allowed_functions": [
+        "malloc"
+      ],
+      "assignment_name": "ft_strdup",
+      "expected_files": [
+        "ft_strdup.c"
+      ],
+      "gradable": false,
+      "id": "ft_strdup",
+      "imported_at": "2026-07-30T12:37:00.081722+00:00",
+      "level": 3,
+      "memory_limit_mb": 64,
+      "requires_malloc": true,
+      "reviewed": false,
+      "source_url": "http://nigal.freeshell.org/42/exam-review.php",
+      "subject_file": "ft_strdup.txt",
+      "test_module": "",
+      "timeout_seconds": 2,
+      "type": "function"
+    },
+    {
+      "allowed_functions": [
+        "--------------------------------------------------------------------------------"
+      ],
+      "assignment_name": "ft_strrev",
+      "expected_files": [
+        "ft_strrev.c"
+      ],
+      "gradable": false,
+      "id": "ft_strrev",
+      "imported_at": "2026-07-30T12:37:00.084235+00:00",
+      "level": 3,
+      "memory_limit_mb": 64,
+      "requires_malloc": false,
+      "reviewed": false,
+      "source_url": "http://nigal.freeshell.org/42/exam-review.php",
+      "subject_file": "ft_strrev.txt",
+      "test_module": "",
+      "timeout_seconds": 2,
+      "type": "function"
+    },
+    {
+      "allowed_functions": [
+        "write"
+      ],
+      "assignment_name": "inter",
+      "expected_files": [
+        "inter.c"
+      ],
+      "gradable": false,
+      "id": "inter",
+      "imported_at": "2026-07-30T12:37:00.082193+00:00",
+      "level": 3,
+      "memory_limit_mb": 64,
+      "requires_malloc": false,
+      "reviewed": false,
+      "source_url": "http://nigal.freeshell.org/42/exam-review.php",
+      "subject_file": "inter.txt",
+      "test_module": "",
+      "timeout_seconds": 2,
+      "type": "program"
+    },
+    {
+      "allowed_functions": [],
+      "assignment_name": "is_power_of_2",
+      "expected_files": [
+        "is_power_of_2.c"
+      ],
+      "gradable": false,
+      "id": "is_power_of_2",
+      "imported_at": "2026-07-30T12:37:00.084293+00:00",
+      "level": 3,
+      "memory_limit_mb": 64,
+      "requires_malloc": false,
+      "reviewed": false,
+      "source_url": "http://nigal.freeshell.org/42/exam-review.php",
+      "subject_file": "is_power_of_2.txt",
+      "test_module": "",
+      "timeout_seconds": 2,
+      "type": "function"
+    },
+    {
+      "allowed_functions": [
+        "write"
+      ],
+      "assignment_name": "last_word",
+      "expected_files": [
+        "last_word.c"
+      ],
+      "gradable": false,
+      "id": "last_word",
+      "imported_at": "2026-07-30T12:37:00.082456+00:00",
+      "level": 3,
+      "memory_limit_mb": 64,
+      "requires_malloc": false,
+      "reviewed": false,
+      "source_url": "http://nigal.freeshell.org/42/exam-review.php",
+      "subject_file": "last_word.txt",
+      "test_module": "",
+      "timeout_seconds": 2,
+      "type": "program"
+    },
+    {
+      "allowed_functions": [
+        "--------------------------------------------------------------------------------"
+      ],
+      "assignment_name": "max",
+      "expected_files": [
+        "max.c"
+      ],
+      "gradable": false,
+      "id": "max",
+      "imported_at": "2026-07-30T12:37:00.083458+00:00",
+      "level": 3,
+      "memory_limit_mb": 64,
+      "requires_malloc": false,
+      "reviewed": false,
+      "source_url": "http://nigal.freeshell.org/42/exam-review.php",
+      "subject_file": "max.txt",
+      "test_module": "",
+      "timeout_seconds": 2,
+      "type": "function"
+    },
+    {
+      "allowed_functions": [
+        "write"
+      ],
+      "assignment_name": "print_bits",
+      "expected_files": [
+        "print_bits.c"
+      ],
+      "gradable": false,
+      "id": "print_bits",
+      "imported_at": "2026-07-30T12:37:00.084101+00:00",
+      "level": 3,
+      "memory_limit_mb": 64,
+      "requires_malloc": false,
+      "reviewed": false,
+      "source_url": "http://nigal.freeshell.org/42/exam-review.php",
+      "subject_file": "print_bits.txt",
+      "test_module": "",
+      "timeout_seconds": 2,
+      "type": "function"
+    },
+    {
+      "allowed_functions": [
+        "--------------------------------------------------------------------------------"
+      ],
+      "assignment_name": "reverse_bits",
+      "expected_files": [
+        "reverse_bits.c"
+      ],
+      "gradable": false,
+      "id": "reverse_bits",
+      "imported_at": "2026-07-30T12:37:00.082645+00:00",
+      "level": 3,
+      "memory_limit_mb": 64,
+      "requires_malloc": false,
+      "reviewed": false,
+      "source_url": "http://nigal.freeshell.org/42/exam-review.php",
+      "subject_file": "reverse_bits.txt",
+      "test_module": "",
+      "timeout_seconds": 2,
+      "type": "function"
+    },
+    {
+      "allowed_functions": [
+        "write"
+      ],
+      "assignment_name": "sign_label",
+      "expected_files": [
+        "sign_label.c"
+      ],
       "id": "sign_label",
       "level": 3,
-      "assignment_name": "sign_label",
-      "expected_files": ["sign_label.c"],
-      "allowed_functions": ["write"],
-      "type": "program",
-      "subject_file": "sign_label.txt",
-      "timeout_seconds": 2,
       "memory_limit_mb": 64,
       "requires_malloc": false,
+      "reviewed": true,
+      "subject_file": "sign_label.txt",
       "test_module": "sign_label",
-      "reviewed": true
+      "timeout_seconds": 2,
+      "type": "program"
     },
     {
+      "allowed_functions": [
+        "--------------------------------------------------------------------------------"
+      ],
+      "assignment_name": "swap_bits",
+      "expected_files": [
+        "swap_bits.c"
+      ],
+      "gradable": false,
+      "id": "swap_bits",
+      "imported_at": "2026-07-30T12:37:00.082767+00:00",
+      "level": 3,
+      "memory_limit_mb": 64,
+      "requires_malloc": false,
+      "reviewed": false,
+      "source_url": "http://nigal.freeshell.org/42/exam-review.php",
+      "subject_file": "swap_bits.txt",
+      "test_module": "",
+      "timeout_seconds": 2,
+      "type": "function"
+    },
+    {
+      "allowed_functions": [
+        "write"
+      ],
+      "assignment_name": "union",
+      "expected_files": [
+        "union.c"
+      ],
+      "gradable": false,
+      "id": "union",
+      "imported_at": "2026-07-30T12:37:00.083071+00:00",
+      "level": 3,
+      "memory_limit_mb": 64,
+      "requires_malloc": false,
+      "reviewed": false,
+      "source_url": "http://nigal.freeshell.org/42/exam-review.php",
+      "subject_file": "union.txt",
+      "test_module": "",
+      "timeout_seconds": 2,
+      "type": "program"
+    },
+    {
+      "allowed_functions": [
+        "write"
+      ],
+      "assignment_name": "wdmatch",
+      "expected_files": [
+        "wdmatch.c"
+      ],
+      "gradable": false,
+      "id": "wdmatch",
+      "imported_at": "2026-07-30T12:37:00.083773+00:00",
+      "level": 3,
+      "memory_limit_mb": 64,
+      "requires_malloc": false,
+      "reviewed": false,
+      "source_url": "http://nigal.freeshell.org/42/exam-review.php",
+      "subject_file": "wdmatch.txt",
+      "test_module": "",
+      "timeout_seconds": 2,
+      "type": "program"
+    },
+    {
+      "allowed_functions": [
+        "write",
+        "exit"
+      ],
+      "assignment_name": "add_prime_sum",
+      "expected_files": [
+        "add_prime_sum.c"
+      ],
+      "gradable": false,
+      "id": "add_prime_sum",
+      "imported_at": "2026-07-30T12:37:00.084356+00:00",
+      "level": 4,
+      "memory_limit_mb": 64,
+      "requires_malloc": false,
+      "reviewed": false,
+      "source_url": "http://nigal.freeshell.org/42/exam-review.php",
+      "subject_file": "add_prime_sum.txt",
+      "test_module": "",
+      "timeout_seconds": 2,
+      "type": "program"
+    },
+    {
+      "allowed_functions": [
+        "write"
+      ],
+      "assignment_name": "brackets",
+      "expected_files": [
+        "*.c *.h"
+      ],
+      "gradable": false,
+      "id": "brackets",
+      "imported_at": "2026-07-30T12:37:00.091335+00:00",
+      "level": 4,
+      "memory_limit_mb": 64,
+      "requires_malloc": false,
+      "reviewed": false,
+      "source_url": "http://nigal.freeshell.org/42/exam-review.php",
+      "subject_file": "brackets.txt",
+      "test_module": "",
+      "timeout_seconds": 2,
+      "type": "program"
+    },
+    {
+      "allowed_functions": [
+        "write",
+        "malloc",
+        "free"
+      ],
+      "assignment_name": "brainfuck",
+      "expected_files": [
+        "*.c",
+        "*.h"
+      ],
+      "gradable": false,
+      "id": "brainfuck",
+      "imported_at": "2026-07-30T12:37:00.090602+00:00",
+      "level": 4,
+      "memory_limit_mb": 64,
+      "requires_malloc": true,
+      "reviewed": false,
+      "source_url": "http://nigal.freeshell.org/42/exam-review.php",
+      "subject_file": "brainfuck.txt",
+      "test_module": "",
+      "timeout_seconds": 2,
+      "type": "program"
+    },
+    {
+      "allowed_functions": [
+        "write",
+        "malloc",
+        "free"
+      ],
+      "assignment_name": "checkmate",
+      "expected_files": [
+        "*.c",
+        "*.h"
+      ],
+      "gradable": false,
+      "id": "checkmate",
+      "imported_at": "2026-07-30T12:37:00.089991+00:00",
+      "level": 4,
+      "memory_limit_mb": 64,
+      "requires_malloc": true,
+      "reviewed": false,
+      "source_url": "http://nigal.freeshell.org/42/exam-review.php",
+      "subject_file": "checkmate.txt",
+      "test_module": "",
+      "timeout_seconds": 2,
+      "type": "program"
+    },
+    {
+      "allowed_functions": [
+        "write"
+      ],
+      "assignment_name": "countdown_exam",
+      "expected_files": [
+        "countdown_exam.c"
+      ],
       "id": "countdown_exam",
       "level": 4,
-      "assignment_name": "countdown_exam",
-      "expected_files": ["countdown_exam.c"],
-      "allowed_functions": ["write"],
-      "type": "program",
-      "subject_file": "countdown_exam.txt",
-      "timeout_seconds": 2,
       "memory_limit_mb": 64,
       "requires_malloc": false,
+      "reviewed": true,
+      "subject_file": "countdown_exam.txt",
       "test_module": "countdown_exam",
-      "reviewed": true
-    },
-    {
-      "id": "ft_strdup",
-      "level": 3,
-      "assignment_name": "ft_strdup",
-      "expected_files": ["ft_strdup.c"],
-      "allowed_functions": ["malloc"],
-      "type": "function",
-      "subject_file": "ft_strdup.txt",
       "timeout_seconds": 2,
-      "memory_limit_mb": 64,
-      "requires_malloc": true,
-      "test_module": "ft_strdup",
-      "reviewed": true
+      "type": "program"
     },
     {
-      "id": "ft_itoa",
+      "allowed_functions": [
+        "write"
+      ],
+      "assignment_name": "epur_str",
+      "expected_files": [
+        "epur_str.c"
+      ],
+      "gradable": false,
+      "id": "epur_str",
+      "imported_at": "2026-07-30T12:37:00.084433+00:00",
       "level": 4,
-      "assignment_name": "ft_itoa",
-      "expected_files": ["ft_itoa.c"],
-      "allowed_functions": ["malloc"],
-      "type": "function",
-      "subject_file": "ft_itoa.txt",
+      "memory_limit_mb": 64,
+      "requires_malloc": false,
+      "reviewed": false,
+      "source_url": "http://nigal.freeshell.org/42/exam-review.php",
+      "subject_file": "epur_str.txt",
+      "test_module": "",
       "timeout_seconds": 2,
+      "type": "program"
+    },
+    {
+      "allowed_functions": [
+        "write"
+      ],
+      "assignment_name": "expand_str",
+      "expected_files": [
+        "expand_str.c"
+      ],
+      "gradable": false,
+      "id": "expand_str",
+      "imported_at": "2026-07-30T12:37:00.086376+00:00",
+      "level": 4,
+      "memory_limit_mb": 64,
+      "requires_malloc": false,
+      "reviewed": false,
+      "source_url": "http://nigal.freeshell.org/42/exam-review.php",
+      "subject_file": "expand_str.txt",
+      "test_module": "",
+      "timeout_seconds": 2,
+      "type": "program"
+    },
+    {
+      "allowed_functions": [
+        "printf",
+        "atoi"
+      ],
+      "assignment_name": "fprime",
+      "expected_files": [
+        "fprime.c"
+      ],
+      "gradable": false,
+      "id": "fprime",
+      "imported_at": "2026-07-30T12:37:00.087938+00:00",
+      "level": 4,
+      "memory_limit_mb": 64,
+      "requires_malloc": false,
+      "reviewed": false,
+      "source_url": "http://nigal.freeshell.org/42/exam-review.php",
+      "subject_file": "fprime.txt",
+      "test_module": "",
+      "timeout_seconds": 2,
+      "type": "program"
+    },
+    {
+      "allowed_functions": [],
+      "assignment_name": "ft_atoi_base",
+      "expected_files": [
+        "ft_atoi_base.c"
+      ],
+      "gradable": false,
+      "id": "ft_atoi_base",
+      "imported_at": "2026-07-30T12:37:00.086854+00:00",
+      "level": 4,
+      "memory_limit_mb": 64,
+      "requires_malloc": false,
+      "reviewed": false,
+      "source_url": "http://nigal.freeshell.org/42/exam-review.php",
+      "subject_file": "ft_atoi_base.txt",
+      "test_module": "",
+      "timeout_seconds": 2,
+      "type": "function"
+    },
+    {
+      "allowed_functions": [
+        "malloc"
+      ],
+      "assignment_name": "ft_itoa",
+      "expected_files": [
+        "ft_itoa.c"
+      ],
+      "gradable": false,
+      "id": "ft_itoa",
+      "imported_at": "2026-07-30T12:37:00.089419+00:00",
+      "level": 4,
       "memory_limit_mb": 64,
       "requires_malloc": true,
-      "test_module": "ft_itoa",
-      "reviewed": true
+      "reviewed": false,
+      "source_url": "http://nigal.freeshell.org/42/exam-review.php",
+      "subject_file": "ft_itoa.txt",
+      "test_module": "",
+      "timeout_seconds": 2,
+      "type": "function"
+    },
+    {
+      "allowed_functions": [
+        "malloc"
+      ],
+      "assignment_name": "ft_itoa_base",
+      "expected_files": [
+        "ft_itoa_base.c"
+      ],
+      "gradable": false,
+      "id": "ft_itoa_base",
+      "imported_at": "2026-07-30T12:37:00.091076+00:00",
+      "level": 4,
+      "memory_limit_mb": 64,
+      "requires_malloc": true,
+      "reviewed": false,
+      "source_url": "http://nigal.freeshell.org/42/exam-review.php",
+      "subject_file": "ft_itoa_base.txt",
+      "test_module": "",
+      "timeout_seconds": 2,
+      "type": "function"
+    },
+    {
+      "allowed_functions": [
+        "--------------------------------------------------------------------------------"
+      ],
+      "assignment_name": "ft_list_foreach",
+      "expected_files": [
+        "ft_list_foreach.c",
+        "ft_list.h"
+      ],
+      "gradable": false,
+      "id": "ft_list_foreach",
+      "imported_at": "2026-07-30T12:37:00.088164+00:00",
+      "level": 4,
+      "memory_limit_mb": 64,
+      "requires_malloc": false,
+      "reviewed": false,
+      "source_url": "http://nigal.freeshell.org/42/exam-review.php",
+      "subject_file": "ft_list_foreach.txt",
+      "test_module": "",
+      "timeout_seconds": 2,
+      "type": "program"
+    },
+    {
+      "allowed_functions": [
+        "free"
+      ],
+      "assignment_name": "ft_list_remove_if",
+      "expected_files": [
+        "ft_list_remove_if.c"
+      ],
+      "gradable": false,
+      "id": "ft_list_remove_if",
+      "imported_at": "2026-07-30T12:37:00.088770+00:00",
+      "level": 4,
+      "memory_limit_mb": 64,
+      "requires_malloc": false,
+      "reviewed": false,
+      "source_url": "http://nigal.freeshell.org/42/exam-review.php",
+      "subject_file": "ft_list_remove_if.txt",
+      "test_module": "",
+      "timeout_seconds": 2,
+      "type": "program"
+    },
+    {
+      "allowed_functions": [
+        "--------------------------------------------------------------------------------"
+      ],
+      "assignment_name": "ft_list_size",
+      "expected_files": [
+        "ft_list_size.c",
+        "ft_list.h"
+      ],
+      "gradable": false,
+      "id": "ft_list_size",
+      "imported_at": "2026-07-30T12:37:00.084516+00:00",
+      "level": 4,
+      "memory_limit_mb": 64,
+      "requires_malloc": false,
+      "reviewed": false,
+      "source_url": "http://nigal.freeshell.org/42/exam-review.php",
+      "subject_file": "ft_list_size.txt",
+      "test_module": "",
+      "timeout_seconds": 2,
+      "type": "program"
+    },
+    {
+      "allowed_functions": [
+        "malloc"
+      ],
+      "assignment_name": "ft_range",
+      "expected_files": [
+        "ft_range.c"
+      ],
+      "gradable": false,
+      "id": "ft_range",
+      "imported_at": "2026-07-30T12:37:00.087030+00:00",
+      "level": 4,
+      "memory_limit_mb": 64,
+      "requires_malloc": true,
+      "reviewed": false,
+      "source_url": "http://nigal.freeshell.org/42/exam-review.php",
+      "subject_file": "ft_range.txt",
+      "test_module": "",
+      "timeout_seconds": 2,
+      "type": "function"
+    },
+    {
+      "allowed_functions": [
+        "malloc"
+      ],
+      "assignment_name": "ft_rrange",
+      "expected_files": [
+        "ft_rrange.c"
+      ],
+      "gradable": false,
+      "id": "ft_rrange",
+      "imported_at": "2026-07-30T12:37:00.084816+00:00",
+      "level": 4,
+      "memory_limit_mb": 64,
+      "requires_malloc": true,
+      "reviewed": false,
+      "source_url": "http://nigal.freeshell.org/42/exam-review.php",
+      "subject_file": "ft_rrange.txt",
+      "test_module": "",
+      "timeout_seconds": 2,
+      "type": "function"
+    },
+    {
+      "allowed_functions": [
+        "malloc"
+      ],
+      "assignment_name": "ft_split",
+      "expected_files": [
+        "ft_split.c"
+      ],
+      "gradable": false,
+      "id": "ft_split",
+      "imported_at": "2026-07-30T12:37:00.088308+00:00",
+      "level": 4,
+      "memory_limit_mb": 64,
+      "requires_malloc": true,
+      "reviewed": false,
+      "source_url": "http://nigal.freeshell.org/42/exam-review.php",
+      "subject_file": "ft_split.txt",
+      "test_module": "",
+      "timeout_seconds": 2,
+      "type": "function"
+    },
+    {
+      "allowed_functions": [
+        "write"
+      ],
+      "assignment_name": "hidenp",
+      "expected_files": [
+        "hidenp.c"
+      ],
+      "gradable": false,
+      "id": "hidenp",
+      "imported_at": "2026-07-30T12:37:00.085106+00:00",
+      "level": 4,
+      "memory_limit_mb": 64,
+      "requires_malloc": false,
+      "reviewed": false,
+      "source_url": "http://nigal.freeshell.org/42/exam-review.php",
+      "subject_file": "hidenp.txt",
+      "test_module": "",
+      "timeout_seconds": 2,
+      "type": "program"
+    },
+    {
+      "allowed_functions": [
+        "--------------------------------------------------------------------------------"
+      ],
+      "assignment_name": "lcm",
+      "expected_files": [
+        "lcm.c"
+      ],
+      "gradable": false,
+      "id": "lcm",
+      "imported_at": "2026-07-30T12:37:00.087708+00:00",
+      "level": 4,
+      "memory_limit_mb": 64,
+      "requires_malloc": false,
+      "reviewed": false,
+      "source_url": "http://nigal.freeshell.org/42/exam-review.php",
+      "subject_file": "lcm.txt",
+      "test_module": "",
+      "timeout_seconds": 2,
+      "type": "program"
+    },
+    {
+      "allowed_functions": [
+        "write"
+      ],
+      "assignment_name": "options",
+      "expected_files": [
+        "*.c *.h"
+      ],
+      "gradable": false,
+      "id": "options",
+      "imported_at": "2026-07-30T12:37:00.091999+00:00",
+      "level": 4,
+      "memory_limit_mb": 64,
+      "requires_malloc": false,
+      "reviewed": false,
+      "source_url": "http://nigal.freeshell.org/42/exam-review.php",
+      "subject_file": "options.txt",
+      "test_module": "",
+      "timeout_seconds": 2,
+      "type": "program"
+    },
+    {
+      "allowed_functions": [
+        "write"
+      ],
+      "assignment_name": "paramsum",
+      "expected_files": [
+        "paramsum.c"
+      ],
+      "gradable": false,
+      "id": "paramsum",
+      "imported_at": "2026-07-30T12:37:00.087201+00:00",
+      "level": 4,
+      "memory_limit_mb": 64,
+      "requires_malloc": false,
+      "reviewed": false,
+      "source_url": "http://nigal.freeshell.org/42/exam-review.php",
+      "subject_file": "paramsum.txt",
+      "test_module": "",
+      "timeout_seconds": 2,
+      "type": "program"
+    },
+    {
+      "allowed_functions": [
+        "printf",
+        "atoi",
+        "malloc",
+        "free"
+      ],
+      "assignment_name": "pgcd",
+      "expected_files": [
+        "pgcd.c"
+      ],
+      "gradable": false,
+      "id": "pgcd",
+      "imported_at": "2026-07-30T12:37:00.085344+00:00",
+      "level": 4,
+      "memory_limit_mb": 64,
+      "requires_malloc": true,
+      "reviewed": false,
+      "source_url": "http://nigal.freeshell.org/42/exam-review.php",
+      "subject_file": "pgcd.txt",
+      "test_module": "",
+      "timeout_seconds": 2,
+      "type": "program"
+    },
+    {
+      "allowed_functions": [
+        "write"
+      ],
+      "assignment_name": "print_hex",
+      "expected_files": [
+        "print_hex.c"
+      ],
+      "gradable": false,
+      "id": "print_hex",
+      "imported_at": "2026-07-30T12:37:00.085554+00:00",
+      "level": 4,
+      "memory_limit_mb": 64,
+      "requires_malloc": false,
+      "reviewed": false,
+      "source_url": "http://nigal.freeshell.org/42/exam-review.php",
+      "subject_file": "print_hex.txt",
+      "test_module": "",
+      "timeout_seconds": 2,
+      "type": "program"
+    },
+    {
+      "allowed_functions": [
+        "write"
+      ],
+      "assignment_name": "print_memory",
+      "expected_files": [
+        "print_memory.c"
+      ],
+      "gradable": false,
+      "id": "print_memory",
+      "imported_at": "2026-07-30T12:37:00.090843+00:00",
+      "level": 4,
+      "memory_limit_mb": 64,
+      "requires_malloc": false,
+      "reviewed": false,
+      "source_url": "http://nigal.freeshell.org/42/exam-review.php",
+      "subject_file": "print_memory.txt",
+      "test_module": "",
+      "timeout_seconds": 2,
+      "type": "function"
+    },
+    {
+      "allowed_functions": [
+        "write",
+        "malloc",
+        "free"
+      ],
+      "assignment_name": "rev_wstr",
+      "expected_files": [
+        "rev_wstr.c"
+      ],
+      "gradable": false,
+      "id": "rev_wstr",
+      "imported_at": "2026-07-30T12:37:00.088563+00:00",
+      "level": 4,
+      "memory_limit_mb": 64,
+      "requires_malloc": true,
+      "reviewed": false,
+      "source_url": "http://nigal.freeshell.org/42/exam-review.php",
+      "subject_file": "rev_wstr.txt",
+      "test_module": "",
+      "timeout_seconds": 2,
+      "type": "program"
+    },
+    {
+      "allowed_functions": [
+        "write",
+        "malloc",
+        "free"
+      ],
+      "assignment_name": "rostring",
+      "expected_files": [
+        "rostring.c"
+      ],
+      "gradable": false,
+      "id": "rostring",
+      "imported_at": "2026-07-30T12:37:00.090269+00:00",
+      "level": 4,
+      "memory_limit_mb": 64,
+      "requires_malloc": true,
+      "reviewed": false,
+      "source_url": "http://nigal.freeshell.org/42/exam-review.php",
+      "subject_file": "rostring.txt",
+      "test_module": "",
+      "timeout_seconds": 2,
+      "type": "program"
+    },
+    {
+      "allowed_functions": [
+        "atoi",
+        "printf",
+        "write",
+        "malloc",
+        "free"
+      ],
+      "assignment_name": "rpn_calc",
+      "expected_files": [
+        "*.c",
+        "*.h"
+      ],
+      "gradable": false,
+      "id": "rpn_calc",
+      "imported_at": "2026-07-30T12:37:00.091663+00:00",
+      "level": 4,
+      "memory_limit_mb": 64,
+      "requires_malloc": true,
+      "reviewed": false,
+      "source_url": "http://nigal.freeshell.org/42/exam-review.php",
+      "subject_file": "rpn_calc.txt",
+      "test_module": "",
+      "timeout_seconds": 2,
+      "type": "program"
+    },
+    {
+      "allowed_functions": [
+        "write"
+      ],
+      "assignment_name": "rstr_capitalizer",
+      "expected_files": [
+        "rstr_capitalizer.c"
+      ],
+      "gradable": false,
+      "id": "rstr_capitalizer",
+      "imported_at": "2026-07-30T12:37:00.085843+00:00",
+      "level": 4,
+      "memory_limit_mb": 64,
+      "requires_malloc": false,
+      "reviewed": false,
+      "source_url": "http://nigal.freeshell.org/42/exam-review.php",
+      "subject_file": "rstr_capitalizer.txt",
+      "test_module": "",
+      "timeout_seconds": 2,
+      "type": "program"
+    },
+    {
+      "allowed_functions": [
+        "--------------------------------------------------------------------------------"
+      ],
+      "assignment_name": "sort_int_tab",
+      "expected_files": [
+        "sort_int_tab.c"
+      ],
+      "gradable": false,
+      "id": "sort_int_tab",
+      "imported_at": "2026-07-30T12:37:00.088950+00:00",
+      "level": 4,
+      "memory_limit_mb": 64,
+      "requires_malloc": false,
+      "reviewed": false,
+      "source_url": "http://nigal.freeshell.org/42/exam-review.php",
+      "subject_file": "sort_int_tab.txt",
+      "test_module": "",
+      "timeout_seconds": 2,
+      "type": "function"
+    },
+    {
+      "allowed_functions": [
+        "--------------------------------------------------------------------------------"
+      ],
+      "assignment_name": "sort_list",
+      "expected_files": [
+        "sort_list.c"
+      ],
+      "gradable": false,
+      "id": "sort_list",
+      "imported_at": "2026-07-30T12:37:00.089222+00:00",
+      "level": 4,
+      "memory_limit_mb": 64,
+      "requires_malloc": false,
+      "reviewed": false,
+      "source_url": "http://nigal.freeshell.org/42/exam-review.php",
+      "subject_file": "sort_list.txt",
+      "test_module": "",
+      "timeout_seconds": 2,
+      "type": "function"
+    },
+    {
+      "allowed_functions": [
+        "write"
+      ],
+      "assignment_name": "str_capitalizer",
+      "expected_files": [
+        "str_capitalizer.c"
+      ],
+      "gradable": false,
+      "id": "str_capitalizer",
+      "imported_at": "2026-07-30T12:37:00.087442+00:00",
+      "level": 4,
+      "memory_limit_mb": 64,
+      "requires_malloc": false,
+      "reviewed": false,
+      "source_url": "http://nigal.freeshell.org/42/exam-review.php",
+      "subject_file": "str_capitalizer.txt",
+      "test_module": "",
+      "timeout_seconds": 2,
+      "type": "program"
+    },
+    {
+      "allowed_functions": [
+        "write"
+      ],
+      "assignment_name": "tab_mult",
+      "expected_files": [
+        "tab_mult.c"
+      ],
+      "gradable": false,
+      "id": "tab_mult",
+      "imported_at": "2026-07-30T12:37:00.086599+00:00",
+      "level": 4,
+      "memory_limit_mb": 64,
+      "requires_malloc": false,
+      "reviewed": false,
+      "source_url": "http://nigal.freeshell.org/42/exam-review.php",
+      "subject_file": "tab_mult.txt",
+      "test_module": "",
+      "timeout_seconds": 2,
+      "type": "program"
     }
-  ]
+  ],
+  "imported_at": "2026-07-30T12:36:57.807145+00:00",
+  "source_url": "http://nigal.freeshell.org/42/exam-review.php"
 }

@@ -12,22 +12,32 @@ def select_exercises(
     catalog: Sequence[Exercise],
     *,
     rng: random.Random | None = None,
+    difficulty_plan: Sequence[int] = (1, 2, 3, 4),
     malloc_exercises_at_end: int = 0,
 ) -> list[Exercise]:
     chooser = rng or random.SystemRandom()
     selected: list[Exercise] = []
-    for level in range(1, 5):
+    selected_ids: set[str] = set()
+    for level in difficulty_plan:
         candidates = [
             exercise
             for exercise in catalog
-            if exercise.level == level and exercise.gradable
+            if (
+                exercise.level == level
+                and exercise.gradable
+                and exercise.id not in selected_ids
+            )
         ]
         if not candidates:
-            raise ValueError(f"No exercises are available for level {level}")
-        selected.append(chooser.choice(candidates))
+            raise ValueError(
+                f"Not enough unique gradable exercises are available for level {level}"
+            )
+        choice = chooser.choice(candidates)
+        selected.append(choice)
+        selected_ids.add(choice.id)
     count = min(max(0, malloc_exercises_at_end), len(selected))
     for position in range(len(selected) - count, len(selected)):
-        level = position + 1
+        level = difficulty_plan[position]
         malloc_candidates = [
             exercise
             for exercise in catalog
@@ -35,8 +45,15 @@ def select_exercises(
                 exercise.level == level
                 and exercise.requires_malloc
                 and exercise.gradable
+                and (
+                    exercise.id not in selected_ids
+                    or exercise.id == selected[position].id
+                )
             )
         ]
         if malloc_candidates:
-            selected[position] = chooser.choice(malloc_candidates)
+            selected_ids.discard(selected[position].id)
+            choice = chooser.choice(malloc_candidates)
+            selected[position] = choice
+            selected_ids.add(choice.id)
     return selected

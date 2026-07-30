@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "exam-simulator"
-version = "0.1.0"
+version = "1.0.0"
 description = "Local 42 Piscine C exam simulator"
 readme = "README.md"
 requires-python = ">=3.12"
@@ -34,18 +34,8 @@ package-dir = {"" = "src"}
   "config/exam.yml",
 ]
 "share/exam-simulator/exercises" = ["exercises/catalog.yml"]
-"share/exam-simulator/exercises/subjects" = [
-  "exercises/subjects/countdown_exam.txt",
-  "exercises/subjects/echo_arg.txt",
-  "exercises/subjects/ft_itoa.txt",
-  "exercises/subjects/ft_strdup.txt",
-  "exercises/subjects/hello_exam.txt",
-  "exercises/subjects/sign_label.txt",
-]
-"share/exam-simulator/exercises/graders" = [
-  "exercises/graders/ft_itoa.json",
-  "exercises/graders/ft_strdup.json",
-]
+"share/exam-simulator/exercises/subjects" = ["exercises/subjects/*.txt"]
+"share/exam-simulator/exercises/graders" = ["exercises/graders/*.json"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

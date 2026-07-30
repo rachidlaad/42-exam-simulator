@@ -33,11 +33,12 @@ def test_success_unlocks_next_subject(tmp_path: Path) -> None:
     submit(workspace / "rendu", CORRECT)
     assert grade_pushed(workspace).accepted
     state = load_state(workspace)
-    assert state.score == 25
-    assert state.current_level == 2
-    assert state.current_exercise == "echo_arg"
+    assert state.score == 10
+    assert state.current_index == 1
+    assert state.current_level == 1
+    assert state.current_exercise == "aff_a"
     assert (workspace / "subjects" / "hello_exam.txt").is_file()
-    assert (workspace / "subjects" / "echo_arg.txt").is_file()
+    assert (workspace / "subjects" / "aff_a.txt").is_file()
 
 
 def test_score_reaches_100(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -49,12 +50,13 @@ def test_score_reaches_100(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> N
         "grade_snapshot",
         lambda snapshot, exercise: GradeResult(True, "accepted"),
     )
-    for expected_score in (25, 50, 75, 100):
+    for expected_score in range(10, 101, 10):
         assert grade_pushed(workspace).accepted
         assert load_state(workspace).score == expected_score
     state = load_state(workspace)
     assert state.current_exercise == ""
-    assert len(state.passed_exercises) == 4
+    assert len(state.passed_exercises) == 10
+    assert state.current_index == 9
 
 
 def test_two_grademe_calls_are_locked(tmp_path: Path) -> None:
@@ -71,4 +73,3 @@ def test_traces_are_written_without_password(tmp_path: Path) -> None:
     events = (workspace / "traces" / "events.log").read_text(encoding="utf-8")
     assert "session_start" in events
     assert '"password"' not in events
-

@@ -35,7 +35,7 @@ def create_state(
     *,
     login: str,
     mode: str = "exam",
-    duration_seconds: int = 10_800,
+    duration_seconds: int = 14_400,
     selected_exercises: list[str] | None = None,
 ) -> SessionState:
     selected = selected_exercises or ["hello_exam"]

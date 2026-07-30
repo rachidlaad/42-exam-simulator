@@ -29,13 +29,14 @@ def create_workspace(
     *,
     login: str = "exam",
     mode: str = "exam",
-    duration_seconds: int = 10_800,
+    duration_seconds: int = 14_400,
 ) -> None:
     for name in ("rendu", "subjects", "traces", ".exam"):
         (workspace / name).mkdir(parents=True, exist_ok=True)
     config = exam_config()
     selected = select_exercises(
         CATALOG,
+        difficulty_plan=[int(level) for level in config["difficulty_plan"]],
         malloc_exercises_at_end=int(config.get("malloc_exercises_at_end", 0)),
     )
     configured_duration = int(config.get("duration_seconds", duration_seconds))
@@ -45,6 +46,7 @@ def create_workspace(
         duration_seconds=configured_duration,
         selected_exercises=[exercise.id for exercise in selected],
     )
+    state.current_level = selected[0].level
     save_state(workspace, state)
     if mode == "practice":
         for exercise in CATALOG:

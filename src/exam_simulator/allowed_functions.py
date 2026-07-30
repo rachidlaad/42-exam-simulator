@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .compiler import compile_object
+from .config import runtime_temp_root
 from .models import Exercise
 
 COMPILER_SYMBOL_ALLOWLIST = {
@@ -95,7 +96,9 @@ def validate_submission(assignment: Path, exercise: Exercise) -> ValidationResul
     ):
         return ValidationResult(False, "forbidden function", "additional source file")
     allowed = set(exercise.allowed_functions)
-    with tempfile.TemporaryDirectory(prefix="exam-symbols-") as temporary_name:
+    with tempfile.TemporaryDirectory(
+        prefix="exam-symbols-", dir=runtime_temp_root()
+    ) as temporary_name:
         temporary = Path(temporary_name)
         for index, filename in enumerate(exercise.expected_files):
             source_path = assignment / filename
@@ -106,6 +109,8 @@ def validate_submission(assignment: Path, exercise: Exercise) -> ValidationResul
             forbidden = _forbidden_source(source, allowed)
             if forbidden:
                 return ValidationResult(False, "forbidden function", forbidden)
+            if not filename.endswith(".c"):
+                continue
             object_file = temporary / f"source-{index}.o"
             compiled = compile_object(source_path, object_file)
             if compiled.timed_out or compiled.returncode:

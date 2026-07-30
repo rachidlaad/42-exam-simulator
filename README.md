@@ -1,12 +1,16 @@
 # Local 42 Piscine C exam simulator
 
 An installable Linux/WSL simulator for the `examshell` → Git push → `grademe`
-workflow. The grading boundary is the local bare repository, not the student's
-working tree: `grademe` clones the remote into a temporary directory and grades
-only its latest pushed commit.
+workflow. A master exam contains **10 exercises**, awards **10 points per
+exercise**, and runs for **four hours**. The grading boundary is the local bare
+repository, not the student's working tree: `grademe` clones the remote into a
+native Linux temporary directory and grades only its latest pushed commit.
 
-The bundled catalog contains deliberately small simulator fixtures plus two
-malloc function exercises. It does not contain exercise solutions.
+The catalog contains all **68 unique statements** from the configured source
+page plus four simulator fixtures. **61 exercises** currently have reviewed
+hidden graders and are eligible for random selection. The remaining statements
+stay available for review/practice browsing but cannot enter a scored exam.
+The repository does not contain student C solutions.
 
 ## Requirements
 
@@ -74,6 +78,9 @@ grademe
 Uncommitted work and commits that have not been pushed are invisible to the
 grader. The required layout is exact: for example,
 `rendu/first_word/first_word.c`; placing the file directly in `rendu/` fails.
+Passing an exercise adds 10 points, keeps its subject visible, and unlocks the
+next subject. The last two positions are selected from reviewed exercises that
+require `malloc`.
 
 Useful commands:
 
@@ -89,9 +96,10 @@ Every command accepts `--workspace PATH`. Alternatively, set
 
 ## Modes
 
-`examshell --mode exam` enables the time limit, one active subject, hidden
-failure details, no skipping, and non-blocking cooldowns. Failed attempt delays
-default to 0, 30, 60, 120, then 300 seconds.
+`examshell --mode exam` enables the four-hour time limit, a 10-exercise
+difficulty curve, one active subject, hidden failure details, no skipping, and
+non-blocking cooldowns. Failed attempt delays default to 0, 30, 60, 120, then
+300 seconds.
 
 `examshell --mode practice` has no time limit or cooldown, exposes all public
 subjects, and shows the failed test-group detail. Select or skip to a fixture
@@ -155,9 +163,10 @@ HTML is used; without a cache, the bundled local catalog is retained.
 
 Answer, correction, and solution sections are truncated and never stored.
 Imported examples are statement text only—not grading tests. Hidden grading
-specifications live separately under `exercises/graders/`. Newly imported
+specifications live separately under `exercises/graders/`, and
+`registry.json` is the explicit eligibility boundary. Newly imported
 statements are marked non-gradable and are not scheduled until a reviewed
-hidden grader is added.
+hidden grader is registered.
 
 ## State, reset, and traces
 
@@ -175,8 +184,8 @@ Passwords are never logged.
 
 Configuration is in JSON-compatible YAML:
 
-- `config/exam.yml` — duration, score thresholds, Docker image, malloc-tail
-  count, fallback policy;
+- `config/exam.yml` — four-hour duration, 10-slot difficulty plan, points per
+  exercise, Docker image, malloc-tail count, and fallback policy;
 - `config/cooldowns.yml` — consecutive-failure delays.
 
 ## Tests and demonstration
@@ -187,8 +196,9 @@ Run the complete suite:
 ./scripts/run_tests.sh
 ```
 
-The suite covers all 20 required behaviors, including pushed-only grading,
-exact bytes, compile/forbidden/timeout/crash results, cooldowns, scoring,
-resume, locking, malloc-tail scheduling, and hidden-harness isolation.
+The suite covers the original 20 required behaviors plus the 68-source catalog,
+61-grader registry, 10-step scoring, four-hour timing, pushed-only grading,
+exact bytes, compile/forbidden/timeout/crash results, cooldowns, resume,
+locking, malloc-tail scheduling, and hidden-harness isolation.
 
 See the recorded [demonstration transcript](docs/demo-transcript.txt).

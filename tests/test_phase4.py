@@ -58,7 +58,7 @@ class Offline:
         raise requests.ConnectionError("offline")
 
 
-def test_importer_parses_metadata_and_reports_unreliable_sections(
+def test_importer_parses_metadata_and_preserves_wildcard_sections(
     tmp_path: Path,
 ) -> None:
     report = import_subjects(
@@ -66,12 +66,13 @@ def test_importer_parses_metadata_and_reports_unreliable_sections(
         destination=tmp_path / "catalog",
         http=Http,
     )
-    assert report.imported == ["tiny"]
-    assert any(issue.section == "broken" for issue in report.issues)
+    assert report.imported == ["tiny", "broken"]
+    assert not report.issues
     document = json.loads(
         (tmp_path / "catalog" / "catalog.yml").read_text(encoding="utf-8")
     )
-    tiny = document["exercises"][0]
+    exercises = {item["id"]: item for item in document["exercises"]}
+    tiny = exercises["tiny"]
     assert tiny["expected_files"] == ["tiny.c"]
     assert tiny["source_url"] == "https://example.test/exercises"
     assert tiny["gradable"] is False
@@ -79,6 +80,8 @@ def test_importer_parses_metadata_and_reports_unreliable_sections(
     assert (tmp_path / "catalog" / "cache" / "exam-review.html").is_file()
     subject = (tmp_path / "catalog" / "subjects" / "tiny.txt").read_text()
     assert "Write a tiny program." in subject
+    assert exercises["broken"]["expected_files"] == ["*.c"]
+    assert exercises["broken"]["gradable"] is False
 
 
 def test_importer_preserves_reviewed_metadata_without_force(tmp_path: Path) -> None:
@@ -102,7 +105,8 @@ def test_importer_preserves_reviewed_metadata_without_force(tmp_path: Path) -> N
     report = import_subjects(destination=destination, http=Http)
     assert report.preserved_reviewed == ["tiny"]
     saved = json.loads((destination / "catalog.yml").read_text())
-    assert saved["exercises"][0]["expected_files"] == ["reviewed.c"]
+    saved_by_id = {item["id"]: item for item in saved["exercises"]}
+    assert saved_by_id["tiny"]["expected_files"] == ["reviewed.c"]
 
 
 def test_importer_uses_local_fallback_when_offline(tmp_path: Path) -> None:

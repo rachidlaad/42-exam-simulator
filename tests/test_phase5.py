@@ -3,6 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from exam_simulator.catalog import CATALOG, get_exercise
+from exam_simulator.config import exam_config
 from exam_simulator.function_tests import harnesses
 from exam_simulator.grader import grade_pushed, grade_snapshot
 from exam_simulator.scheduler import select_exercises
@@ -13,9 +14,16 @@ from .test_phase2 import submit
 
 
 def test_malloc_exercises_are_placed_at_end() -> None:
-    selected = select_exercises(CATALOG, malloc_exercises_at_end=2)
-    assert [exercise.level for exercise in selected] == [1, 2, 3, 4]
+    config = exam_config()
+    selected = select_exercises(
+        CATALOG,
+        difficulty_plan=config["difficulty_plan"],
+        malloc_exercises_at_end=2,
+    )
+    assert len(selected) == 10
+    assert [exercise.level for exercise in selected] == config["difficulty_plan"]
     assert all(exercise.requires_malloc for exercise in selected[-2:])
+    assert len({exercise.id for exercise in selected}) == 10
 
 
 def test_practice_mode_exposes_all_subjects(tmp_path: Path) -> None:

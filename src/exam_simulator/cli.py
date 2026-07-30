@@ -16,6 +16,7 @@ from rich.table import Table
 
 from .auth import authenticate
 from .catalog import get_exercise
+from .config import exam_config
 from .cooldown import CooldownActive, remaining_cooldown
 from .grader import grade_pushed
 from .git_server import latest_pushed_commit
@@ -60,6 +61,14 @@ def examshell(argv: Sequence[str] | None = None) -> int:
     except SessionError:
         create_workspace(workspace, login=login, mode=args.mode)
         state = load_state(workspace)
+    expected_count = int(exam_config().get("exercises_per_exam", 10))
+    if state.mode == "exam" and len(state.selected_exercises) != expected_count:
+        console.print(
+            "[yellow]This workspace uses the legacy exam format. "
+            "Run `exam-reset --yes` to archive it and start the "
+            f"{expected_count}-exercise master exam.[/yellow]"
+        )
+        return 2
     if args.exercise:
         if state.mode != "practice":
             console.print("[red]--exercise is available only in practice mode.[/red]")
@@ -76,11 +85,17 @@ def examshell(argv: Sequence[str] | None = None) -> int:
             return 2
         state.current_exercise = exercise.id
         state.current_level = exercise.level
+        state.current_index = 0
+        state.selected_exercises = [exercise.id]
         state.finished = False
         save_state(workspace, state)
 
     console.print("[green]Authentication successful.[/green]")
     console.print(f"Score: {state.score}/100")
+    console.print(
+        f"Exercise: {min(state.current_index + 1, len(state.selected_exercises))}"
+        f"/{len(state.selected_exercises)}"
+    )
     console.print(f"Active exercise: {state.current_exercise}")
     console.print(f"Remaining time: {_remaining_label(state)}")
     console.print(f"Workspace: {workspace}")
@@ -204,6 +219,11 @@ def status_command(argv: Sequence[str] | None = None) -> int:
         ("Login", state.login),
         ("Mode", state.mode),
         ("Score", f"{state.score}/100"),
+        (
+            "Progress",
+            f"{min(state.current_index + 1, len(state.selected_exercises))}"
+            f"/{len(state.selected_exercises)} exercises",
+        ),
         ("Current exercise", state.current_exercise or "complete"),
         ("Current level", str(state.current_level)),
         ("Elapsed time", _format_duration(_elapsed_seconds(state))),
