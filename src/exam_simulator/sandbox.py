@@ -337,11 +337,35 @@ class DockerSandbox:
             mounts=[(executable.parent.resolve(), "/app", "readonly")],
         )
         command.extend(
-            ["/usr/local/bin/run-capped", f"/app/{executable.name}", *arguments]
+            [
+                "/usr/bin/timeout",
+                "--signal=TERM",
+                f"{timeout_seconds:g}s",
+                "/usr/local/bin/run-capped",
+                f"/app/{executable.name}",
+                *arguments,
+            ]
         )
-        return self._run_container(
-            command, name=name, timeout_seconds=timeout_seconds
+        result = self._run_container(
+            command,
+            name=name,
+            # The code deadline is enforced inside the container. This outer
+            # limit is only a fail-safe for Docker startup and cleanup.
+            timeout_seconds=timeout_seconds + 10,
         )
+        if result.timed_out:
+            raise SandboxUnavailable(
+                "Docker runner exceeded its startup/cleanup grace period; "
+                "the submission was not graded"
+            )
+        if result.returncode == 124:
+            return ProcessResult(
+                result.returncode,
+                result.stdout,
+                result.stderr,
+                timed_out=True,
+            )
+        return result
 
 
 def docker_available(image: str) -> bool:

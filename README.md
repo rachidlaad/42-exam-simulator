@@ -96,8 +96,8 @@ exam-import-subjects --url http://nigal.freeshell.org/42/exam-review.php
 
 `status` shows current points and progress, timing, pushed commit, current and
 total attempts, consecutive failures and cooldown, failure counts grouped by
-reason, and a per-exercise history with attempts and failures. Future exercise
-names remain hidden in exam mode.
+reason, the most recent safe failure diagnostics, and a per-exercise history
+with attempts and failures. Future exercise names remain hidden in exam mode.
 
 Every command accepts `--workspace PATH`. Alternatively, set
 `EXAM_SIMULATOR_HOME` to the exam workspace path.
@@ -105,13 +105,14 @@ Every command accepts `--workspace PATH`. Alternatively, set
 ## Modes
 
 `examshell --mode exam` enables the four-hour time limit, a 10-exercise
-difficulty curve, one active subject, hidden failure details, no skipping, and
-non-blocking cooldowns. Failed attempt delays default to 0, 30, 60, 120, then
-300 seconds.
+difficulty curve, one active subject, safe per-test failure diagnostics, no
+skipping, and non-blocking cooldowns. Diagnostics reveal failed group names and
+error categories but keep hidden inputs and expected values secret. Failed
+attempt delays default to 0, 30, 60, 120, then 300 seconds.
 
 `examshell --mode practice` has no time limit or cooldown, exposes all public
-subjects, and shows the failed test-group detail. Select or skip to a fixture
-with:
+subjects, and shows the same failed test-group diagnostics. Select or skip to a
+fixture with:
 
 ```sh
 examshell --mode practice --exercise ft_strdup
@@ -159,7 +160,10 @@ reject:
 - process execution, networking, and filesystem APIs.
 
 Real exam feedback is limited to `compilation error`, `forbidden function`,
-`wrong output`, `timeout`, `runtime error`, or `accepted`.
+`wrong output`, `timeout`, `runtime error`, or `accepted`, plus safe diagnostics
+such as compiler messages, signal/exit status, output-mismatch class, and the
+failed hidden group. An expired or already-finished session is reported as a
+session condition and is never mislabeled as a student runtime error.
 
 ## Importing subjects
 

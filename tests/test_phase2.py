@@ -114,8 +114,10 @@ def test_exact_output_comparison_and_acceptance(tmp_path: Path) -> None:
     workspace = tmp_path / "exam"
     create_workspace(workspace)
     submit(workspace / "rendu", WRONG)
-    assert grade_pushed(workspace).reason == "wrong output"
+    rejected = grade_pushed(workspace)
+    assert rejected.reason == "wrong output"
+    assert "Hidden stress tests: 1/1 failed" in (rejected.detail or "")
+    assert "missing final newline" in (rejected.detail or "")
 
     submit(workspace / "rendu", CORRECT)
     assert grade_pushed(workspace).accepted
-

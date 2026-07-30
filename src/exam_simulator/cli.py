@@ -14,6 +14,7 @@ from typing import Sequence
 
 from rich.console import Console
 from rich.table import Table
+from rich.text import Text
 
 from .auth import authenticate
 from .catalog import get_exercise
@@ -149,12 +150,9 @@ def grademe(argv: Sequence[str] | None = None) -> int:
         console.print("[bold green]ACCEPTED[/bold green]")
         return 0
     console.print(f"[bold red]NOT ACCEPTED[/bold red] ({result.reason})")
-    try:
-        state = load_state(args.workspace.expanduser().resolve())
-    except SessionError:
-        state = None
-    if state and state.mode == "practice" and result.detail:
-        console.print(f"[dim]{result.detail}[/dim]")
+    if result.detail:
+        console.print("[bold]Failure diagnostics[/bold]")
+        console.print(result.detail, style="dim", markup=False)
     return 1
 
 
@@ -297,6 +295,20 @@ def status_command(argv: Sequence[str] | None = None) -> int:
     else:
         failure_table.add_row("No failed grading attempts", "0")
     console.print(failure_table)
+
+    if failures:
+        latest_failure = failures[-1]
+        latest_table = Table(title="Most recent failed attempt", show_header=False)
+        latest_table.add_row("Exercise", str(latest_failure.get("exercise", "unknown")))
+        latest_table.add_row("Reason", str(latest_failure["reason"]))
+        latest_table.add_row(
+            "Diagnostics",
+            Text(
+                str(latest_failure.get("detail") or "No diagnostic detail recorded"),
+                style="dim",
+            ),
+        )
+        console.print(latest_table)
 
     history_table = Table(title="Previous exercises")
     history_table.add_column("Exam level", justify="right")

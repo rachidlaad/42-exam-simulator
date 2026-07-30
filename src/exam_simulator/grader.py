@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import tempfile
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from .allowed_functions import validate_submission
@@ -12,10 +12,24 @@ from .catalog import get_exercise, get_subject
 from .compiler import compile_program, run_program
 from .config import exam_config, runtime_temp_root
 from .cooldown import apply_failure_cooldown, clear_cooldown, ensure_no_cooldown
+from .diagnostics import (
+    compiler_diagnostic,
+    format_test_failures,
+    runtime_diagnostic,
+    stdout_mismatch_diagnostic,
+)
 from .function_tests import harnesses
 from .git_server import GitError, clone_latest_pushed
 from .models import Exercise
-from .session import load_state, save_state, session_lock
+from .session import (
+    ExamExpired,
+    SessionError,
+    SessionFinished,
+    SubmissionUnavailable,
+    load_state,
+    save_state,
+    session_lock,
+)
 from .traces import event, git, grading
 from .workspace import expose_subject
 
@@ -351,8 +365,16 @@ PROGRAM_TESTS: dict[str, list[tuple[list[str], bytes]]] = {
     ],
     "rev_wstr": [
         ([], b"\n"),
+        (["first", "second"], b"\n"),
+        ([""], b"\n"),
+        (["single"], b"single\n"),
+        (["one two"], b"two one\n"),
         (["il contempla le mont"], b"mont le contempla il\n"),
         (["abcdefghijklm"], b"abcdefghijklm\n"),
+        (
+            ["x" * 512 + " tail"],
+            _out("tail " + "x" * 512 + "\n"),
+        ),
     ],
     "rostring": [
         ([], b"\n"),
@@ -362,6 +384,19 @@ PROGRAM_TESTS: dict[str, list[tuple[list[str], bytes]]] = {
             b"la lumiere soit et la lumiere fut Que\n",
         ),
         (["     AkjhZ zLKIJz , 23y"], b"zLKIJz , 23y AkjhZ\n"),
+    ],
+}
+
+PROGRAM_TEST_LABELS: dict[str, list[str]] = {
+    "rev_wstr": [
+        "missing argument",
+        "too many arguments",
+        "empty string",
+        "single word",
+        "two words",
+        "standard sentence",
+        "single long word",
+        "long-input stress case",
     ],
 }
 
@@ -381,15 +416,31 @@ class GradeResult:
 def grade_snapshot(snapshot: Path, exercise: Exercise) -> GradeResult:
     assignment = snapshot / exercise.assignment_name
     if not assignment.is_dir() or assignment.is_symlink():
-        return GradeResult(False, "compilation error")
-    if any(
-        not (assignment / name).is_file() or (assignment / name).is_symlink()
+        return GradeResult(
+            False,
+            "compilation error",
+            detail=(
+                f"required submission folder is missing or invalid: "
+                f"{exercise.assignment_name}/"
+            ),
+        )
+    missing_files = [
+        name
         for name in exercise.expected_files
-    ):
-        return GradeResult(False, "compilation error")
+        if not (assignment / name).is_file() or (assignment / name).is_symlink()
+    ]
+    if missing_files:
+        return GradeResult(
+            False,
+            "compilation error",
+            detail="missing or invalid required file(s): " + ", ".join(missing_files),
+        )
     validation = validate_submission(assignment, exercise)
     if not validation.valid:
-        return GradeResult(False, validation.reason, detail=validation.symbol)
+        detail = validation.detail
+        if not detail and validation.symbol:
+            detail = f"forbidden symbol or source construct: {validation.symbol}"
+        return GradeResult(False, validation.reason, detail=detail)
 
     if exercise.type == "function":
         return _grade_function(assignment, exercise)
@@ -397,6 +448,11 @@ def grade_snapshot(snapshot: Path, exercise: Exercise) -> GradeResult:
 
 
 def _grade_program(assignment: Path, exercise: Exercise) -> GradeResult:
+    test_cases = PROGRAM_TESTS.get(exercise.id)
+    if not test_cases:
+        raise SessionError(
+            f"Internal grader configuration error: no tests for {exercise.id}"
+        )
     with tempfile.TemporaryDirectory(
         prefix="exam-build-", dir=runtime_temp_root()
     ) as temporary_name:
@@ -409,9 +465,23 @@ def _grade_program(assignment: Path, exercise: Exercise) -> GradeResult:
             memory_limit_mb=max(256, exercise.memory_limit_mb * 4),
         )
         if compiled.timed_out or compiled.returncode:
-            return GradeResult(False, "compilation error")
+            return GradeResult(
+                False,
+                "compilation error",
+                detail=compiler_diagnostic(
+                    compiled,
+                    exercise.expected_files,
+                    source_paths=[
+                        assignment / filename for filename in exercise.expected_files
+                    ],
+                ),
+            )
 
-        for arguments, expected_stdout in PROGRAM_TESTS.get(exercise.id, []):
+        failures: list[tuple[str, str, str]] = []
+        total = len(test_cases)
+        for index, (arguments, expected_stdout) in enumerate(test_cases, start=1):
+            label = _program_test_label(exercise.id, index)
+            group = f"test {index}/{total}" + (f" ({label})" if label else "")
             executed = run_program(
                 executable,
                 arguments,
@@ -419,20 +489,60 @@ def _grade_program(assignment: Path, exercise: Exercise) -> GradeResult:
                 memory_limit_mb=exercise.memory_limit_mb,
             )
             if executed.timed_out:
-                return GradeResult(False, "timeout")
-            if executed.returncode:
-                return GradeResult(False, "runtime error")
-            if executed.stdout != expected_stdout:
-                return GradeResult(
-                    False,
-                    "wrong output",
-                    detail=f"arguments={arguments!r}: exact stdout mismatch",
+                failures.append(
+                    (
+                        group,
+                        "timeout",
+                        f"exceeded {exercise.timeout_seconds:g}s limit",
+                    )
                 )
+                continue
+            if executed.returncode:
+                failures.append(
+                    (
+                        group,
+                        "runtime error",
+                        runtime_diagnostic(executed.returncode, executed.stderr),
+                    )
+                )
+                continue
+            if executed.stdout != expected_stdout:
+                failures.append(
+                    (
+                        group,
+                        "wrong output",
+                        stdout_mismatch_diagnostic(
+                            executed.stdout,
+                            expected_stdout,
+                        ),
+                    )
+                )
+        if failures:
+            return GradeResult(
+                False,
+                _overall_failure_reason(failures),
+                detail=format_test_failures(failures, total),
+            )
     return GradeResult(True, "accepted")
 
 
+def _program_test_label(exercise_id: str, one_based_index: int) -> str | None:
+    labels = PROGRAM_TEST_LABELS.get(exercise_id, [])
+    if one_based_index > len(labels):
+        return None
+    return labels[one_based_index - 1]
+
+
 def _grade_function(assignment: Path, exercise: Exercise) -> GradeResult:
-    for index, case in enumerate(harnesses(exercise.id)):
+    cases = harnesses(exercise.id)
+    if not cases:
+        raise SessionError(
+            f"Internal grader configuration error: no tests for {exercise.id}"
+        )
+    failures: list[tuple[str, str, str]] = []
+    total = len(cases)
+    for index, case in enumerate(cases, start=1):
+        group = f"group {index}/{total} ({case.group})"
         with tempfile.TemporaryDirectory(
             prefix="exam-build-", dir=runtime_temp_root()
         ) as temporary_name:
@@ -446,9 +556,21 @@ def _grade_function(assignment: Path, exercise: Exercise) -> GradeResult:
                 linker_flags=case.linker_flags,
             )
             if compiled.timed_out or compiled.returncode:
-                return GradeResult(
-                    False, "compilation error", detail=f"group: {case.group}"
+                failures.append(
+                    (
+                        group,
+                        "compilation error",
+                        compiler_diagnostic(
+                            compiled,
+                            exercise.expected_files,
+                            source_paths=[
+                                assignment / filename
+                                for filename in exercise.expected_files
+                            ],
+                        ),
+                    )
                 )
+                continue
             executed = run_program(
                 executable,
                 [],
@@ -456,16 +578,64 @@ def _grade_function(assignment: Path, exercise: Exercise) -> GradeResult:
                 memory_limit_mb=exercise.memory_limit_mb,
             )
             if executed.timed_out:
-                return GradeResult(False, "timeout", detail=f"group: {case.group}")
+                failures.append(
+                    (
+                        group,
+                        "timeout",
+                        f"exceeded {exercise.timeout_seconds:g}s limit",
+                    )
+                )
+                continue
             if executed.returncode < 0 or executed.returncode >= 128:
-                return GradeResult(
-                    False, "runtime error", detail=f"group: {case.group}"
+                failures.append(
+                    (
+                        group,
+                        "runtime error",
+                        runtime_diagnostic(executed.returncode, executed.stderr),
+                    )
                 )
-            if executed.returncode or executed.stdout != case.expected_stdout:
-                return GradeResult(
-                    False, "wrong output", detail=f"group: {case.group}"
+                continue
+            if executed.returncode:
+                failures.append(
+                    (
+                        group,
+                        "wrong output",
+                        f"hidden assertions failed (exit status "
+                        f"{executed.returncode})",
+                    )
                 )
+                continue
+            if executed.stdout != case.expected_stdout:
+                failures.append(
+                    (
+                        group,
+                        "wrong output",
+                        stdout_mismatch_diagnostic(
+                            executed.stdout,
+                            case.expected_stdout,
+                        ),
+                    )
+                )
+    if failures:
+        return GradeResult(
+            False,
+            _overall_failure_reason(failures),
+            detail=format_test_failures(failures, total),
+        )
     return GradeResult(True, "accepted")
+
+
+def _overall_failure_reason(failures: list[tuple[str, str, str]]) -> str:
+    reasons = {reason for _, reason, _ in failures}
+    for reason in (
+        "compilation error",
+        "timeout",
+        "runtime error",
+        "wrong output",
+    ):
+        if reason in reasons:
+            return reason
+    raise ValueError("No supported failure reason was recorded")
 
 
 def grade_pushed(workspace: Path) -> GradeResult:
@@ -477,14 +647,38 @@ def grade_pushed(workspace: Path) -> GradeResult:
                 "Legacy exam workspace detected; run exam-reset --yes "
                 "to start the 10-exercise format"
             )
-        if state.finished or not state.current_exercise:
-            return GradeResult(False, "runtime error")
+        if not state.current_exercise:
+            raise SessionFinished("This exam is already complete; nothing was graded")
+        if state.finished:
+            if state.mode == "exam" and _finished_at_deadline(state):
+                grading(
+                    workspace,
+                    "grading_attempt_blocked",
+                    exercise=state.current_exercise,
+                    reason="exam time expired",
+                )
+                raise ExamExpired(
+                    "Exam time expired. The pushed submission was not graded, "
+                    "and no failed attempt or cooldown was recorded."
+                )
+            raise SessionFinished(
+                "This exam session is already finished; nothing was graded"
+            )
         if state.mode == "exam" and _exam_time_expired(state):
             state.finished = True
             state.finished_at = datetime.now(UTC).isoformat()
             save_state(workspace, state)
             event(workspace, "session_finish", reason="time_expired", final_score=state.score)
-            return GradeResult(False, "runtime error")
+            grading(
+                workspace,
+                "grading_attempt_blocked",
+                exercise=state.current_exercise,
+                reason="exam time expired",
+            )
+            raise ExamExpired(
+                "Exam time expired. The pushed submission was not graded, "
+                "and no failed attempt or cooldown was recorded."
+            )
         if state.mode == "exam":
             ensure_no_cooldown(state)
         exercise = get_exercise(state.current_exercise)
@@ -497,8 +691,17 @@ def grade_pushed(workspace: Path) -> GradeResult:
                 result = GradeResult(
                     result.accepted, result.reason, snapshot.commit, result.detail
                 )
-        except GitError:
-            result = GradeResult(False, "compilation error")
+        except GitError as exc:
+            grading(
+                workspace,
+                "grading_attempt_blocked",
+                exercise=exercise.id,
+                reason="pushed submission unavailable",
+            )
+            raise SubmissionUnavailable(
+                "No pushed submission is available to grade. Commit your work, "
+                "push it to origin/main, then run grademe again."
+            ) from exc
 
         now = datetime.now(UTC)
         state.last_graded_commit = commit
@@ -513,6 +716,7 @@ def grade_pushed(workspace: Path) -> GradeResult:
             commit=commit,
             reason=result.reason,
             accepted=result.accepted,
+            detail=result.detail,
         )
         grading(
             workspace,
@@ -571,8 +775,20 @@ def _accept_exercise(workspace: Path, state, exercise_id: str) -> None:
     )
 
 
-def _exam_time_expired(state) -> bool:
+def _exam_deadline(state) -> datetime | None:
     if not state.duration_seconds:
-        return False
+        return None
     started = datetime.fromisoformat(state.started_at)
-    return (datetime.now(UTC) - started).total_seconds() >= state.duration_seconds
+    return started + timedelta(seconds=state.duration_seconds)
+
+
+def _exam_time_expired(state) -> bool:
+    deadline = _exam_deadline(state)
+    return deadline is not None and datetime.now(UTC) >= deadline
+
+
+def _finished_at_deadline(state) -> bool:
+    deadline = _exam_deadline(state)
+    if deadline is None or not state.finished_at:
+        return False
+    return datetime.fromisoformat(state.finished_at) >= deadline

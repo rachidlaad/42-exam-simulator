@@ -12,7 +12,7 @@ from exam_simulator import __version__
 from exam_simulator.catalog import CATALOG, get_exercise
 from exam_simulator.config import exam_config
 from exam_simulator.function_tests import harnesses
-from exam_simulator.grader import PROGRAM_TESTS, grade_snapshot
+from exam_simulator.grader import GradeResult, PROGRAM_TESTS, grade_snapshot
 from exam_simulator.session import load_state, save_state
 from exam_simulator.scheduler import canonical_exercise_key, select_exercises
 from exam_simulator.traces import grading
@@ -66,7 +66,7 @@ def test_new_exam_has_ten_exercises_and_four_hours(tmp_path: Path) -> None:
 
 
 def test_master_version() -> None:
-    assert __version__ == "1.0.0"
+    assert __version__ == "1.0.1"
 
 
 def test_header_based_function_reaches_hidden_harness(tmp_path: Path) -> None:
@@ -97,6 +97,21 @@ def test_malloc_function_reaches_hidden_harness(tmp_path: Path) -> None:
     assert result.reason == "wrong output"
 
 
+def test_rev_wstr_reports_every_failed_stress_group(tmp_path: Path) -> None:
+    assignment = tmp_path / "snapshot" / "rev_wstr"
+    assignment.mkdir(parents=True)
+    (assignment / "rev_wstr.c").write_text(
+        '#include <unistd.h>\n'
+        'int main(void) { write(1, "\\n", 1); return 0; }\n',
+        encoding="utf-8",
+    )
+    result = grade_snapshot(tmp_path / "snapshot", get_exercise("rev_wstr"))
+    assert result.reason == "wrong output"
+    assert "Hidden stress tests: 5/8 failed" in (result.detail or "")
+    assert "two words" in (result.detail or "")
+    assert "long-input stress case" in (result.detail or "")
+
+
 def test_status_summarizes_points_failures_and_history(
     tmp_path: Path, monkeypatch
 ) -> None:
@@ -124,6 +139,12 @@ def test_status_summarizes_points_failures_and_history(
             reason=reason,
             accepted=accepted,
             commit="test",
+            detail=(
+                "Hidden stress tests: 1/4 failed\n"
+                "- test 2/4: wrong output — missing final newline"
+                if exercise == "aff_a" and reason == "wrong output"
+                else None
+            ),
         )
     capture = Console(record=True, width=120)
     monkeypatch.setattr(cli_module, "console", capture)
@@ -136,6 +157,8 @@ def test_status_summarizes_points_failures_and_history(
     assert "wrong output" in output
     assert "compilation error" in output
     assert "timeout" in output
+    assert "Most recent failed attempt" in output
+    assert "missing final newline" in output
     assert "Previous exercises" in output
     assert "hello_exam" in output
     assert "Attempts" in output and "Failures" in output
@@ -160,3 +183,29 @@ def test_scheduler_never_duplicates_or_decreases_difficulty() -> None:
 def test_scheduler_rejects_a_decreasing_difficulty_plan() -> None:
     with pytest.raises(ValueError, match="never decrease"):
         select_exercises(CATALOG, difficulty_plan=[1, 3, 2, 4])
+
+
+def test_grademe_prints_safe_failure_detail_in_exam_mode(
+    tmp_path: Path, monkeypatch
+) -> None:
+    capture = Console(record=True, width=120)
+    monkeypatch.setattr(cli_module, "console", capture)
+    monkeypatch.setattr(
+        cli_module,
+        "grade_pushed",
+        lambda workspace: GradeResult(
+            False,
+            "wrong output",
+            detail=(
+                "Hidden stress tests: 1/3 failed\n"
+                "- test 2/3: wrong output — missing final newline"
+            ),
+        ),
+        raising=False,
+    )
+    assert cli_module.grademe(["--workspace", str(tmp_path / "exam")]) == 1
+    output = capture.export_text()
+    assert "NOT ACCEPTED (wrong output)" in output
+    assert "Failure diagnostics" in output
+    assert "test 2/3" in output
+    assert "missing final newline" in output

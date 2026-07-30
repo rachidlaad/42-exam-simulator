@@ -4,11 +4,19 @@ import json
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
+import pytest
+
 from exam_simulator.cli import default_workspace, finish_command, reset_command
 from exam_simulator.git_server import latest_pushed_commit
 from exam_simulator.grader import GradeResult, grade_pushed
-from exam_simulator.sandbox import DockerSandbox
-from exam_simulator.session import load_state, save_state
+from exam_simulator.sandbox import DockerSandbox, ProcessResult, SandboxUnavailable
+from exam_simulator.session import (
+    ExamExpired,
+    SubmissionUnavailable,
+    load_state,
+    save_state,
+)
+from exam_simulator.traces import grading_results
 from exam_simulator.workspace import create_workspace
 
 from .test_phase2 import CORRECT, submit
@@ -54,9 +62,21 @@ def test_exam_time_expiration_finishes_session(tmp_path: Path) -> None:
     state.started_at = (datetime.now(UTC) - timedelta(hours=4)).isoformat()
     state.duration_seconds = 1
     save_state(workspace, state)
-    result = grade_pushed(workspace)
-    assert result.reason == "runtime error"
+    with pytest.raises(ExamExpired, match="not graded"):
+        grade_pushed(workspace)
     assert load_state(workspace).finished
+    assert load_state(workspace).attempt_counts == {}
+    assert grading_results(workspace) == []
+
+
+def test_missing_push_is_not_counted_as_a_code_failure(tmp_path: Path) -> None:
+    workspace = tmp_path / "exam"
+    create_workspace(workspace)
+    with pytest.raises(SubmissionUnavailable, match="Commit your work"):
+        grade_pushed(workspace)
+    state = load_state(workspace)
+    assert state.attempt_counts == {}
+    assert state.consecutive_failures == 0
 
 
 def test_docker_security_flags() -> None:
@@ -74,6 +94,49 @@ def test_docker_security_flags() -> None:
     assert "--pids-limit 32" in joined
     assert "--memory 64m" in joined
     assert "readonly" in joined
+
+
+def test_docker_timeout_is_enforced_inside_started_container(
+    tmp_path: Path, monkeypatch
+) -> None:
+    executable = tmp_path / "submission"
+    executable.write_text("", encoding="utf-8")
+    captured: dict[str, object] = {}
+
+    def fake_run(command, *, name, timeout_seconds):
+        captured["command"] = command
+        captured["outer_timeout"] = timeout_seconds
+        return ProcessResult(124, b"", b"")
+
+    monkeypatch.setattr(DockerSandbox, "_run_container", staticmethod(fake_run))
+    result = DockerSandbox("test-image").execute(
+        executable,
+        [],
+        timeout_seconds=2,
+        memory_limit_mb=64,
+    )
+    assert result.timed_out
+    assert "/usr/bin/timeout" in captured["command"]
+    assert captured["outer_timeout"] == 12
+
+
+def test_docker_startup_stall_is_not_a_student_timeout(
+    tmp_path: Path, monkeypatch
+) -> None:
+    executable = tmp_path / "submission"
+    executable.write_text("", encoding="utf-8")
+
+    def fake_run(command, *, name, timeout_seconds):
+        return ProcessResult(-1, b"", b"", timed_out=True)
+
+    monkeypatch.setattr(DockerSandbox, "_run_container", staticmethod(fake_run))
+    with pytest.raises(SandboxUnavailable, match="not graded"):
+        DockerSandbox("test-image").execute(
+            executable,
+            [],
+            timeout_seconds=2,
+            memory_limit_mb=64,
+        )
 
 
 def test_distribution_declares_all_console_commands() -> None:

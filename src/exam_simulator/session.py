@@ -23,6 +23,18 @@ class SessionLocked(SessionError):
     """Raised when another process owns the grading lock."""
 
 
+class ExamExpired(SessionError):
+    """Raised when a submission arrives after the exam deadline."""
+
+
+class SessionFinished(SessionError):
+    """Raised when grading is requested for an already finished session."""
+
+
+class SubmissionUnavailable(SessionError):
+    """Raised when there is no readable pushed Git snapshot to grade."""
+
+
 def utc_now() -> datetime:
     return datetime.now(UTC)
 

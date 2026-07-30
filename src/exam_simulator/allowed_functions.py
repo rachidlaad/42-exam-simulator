@@ -10,6 +10,7 @@ from pathlib import Path
 
 from .compiler import compile_object
 from .config import runtime_temp_root
+from .diagnostics import compiler_diagnostic
 from .models import Exercise
 
 COMPILER_SYMBOL_ALLOWLIST = {
@@ -41,6 +42,7 @@ class ValidationResult:
     valid: bool
     reason: str = "accepted"
     symbol: str | None = None
+    detail: str | None = None
 
 
 def _forbidden_source(source: str, allowed: set[str]) -> str | None:
@@ -105,7 +107,11 @@ def validate_submission(assignment: Path, exercise: Exercise) -> ValidationResul
             try:
                 source = source_path.read_text(encoding="utf-8", errors="replace")
             except OSError:
-                return ValidationResult(False, "compilation error")
+                return ValidationResult(
+                    False,
+                    "compilation error",
+                    detail=f"could not read required source file: {filename}",
+                )
             forbidden = _forbidden_source(source, allowed)
             if forbidden:
                 return ValidationResult(False, "forbidden function", forbidden)
@@ -114,7 +120,15 @@ def validate_submission(assignment: Path, exercise: Exercise) -> ValidationResul
             object_file = temporary / f"source-{index}.o"
             compiled = compile_object(source_path, object_file)
             if compiled.timed_out or compiled.returncode:
-                return ValidationResult(False, "compilation error")
+                return ValidationResult(
+                    False,
+                    "compilation error",
+                    detail=compiler_diagnostic(
+                        compiled,
+                        [filename],
+                        source_paths=[source_path],
+                    ),
+                )
             for symbol in _undefined_symbols(object_file):
                 if (
                     symbol not in allowed

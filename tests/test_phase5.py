@@ -73,7 +73,10 @@ def test_timeout_detection(tmp_path: Path) -> None:
     (assignment / "hello_exam.c").write_text(
         "int main(void) { while (1) {} }\n", encoding="utf-8"
     )
-    assert grade_snapshot(snapshot, get_exercise("hello_exam")).reason == "timeout"
+    result = grade_snapshot(snapshot, get_exercise("hello_exam"))
+    assert result.reason == "timeout"
+    assert "test 1/1" in (result.detail or "")
+    assert "exceeded 2s limit" in (result.detail or "")
 
 
 def test_crash_detection(tmp_path: Path) -> None:
@@ -84,7 +87,9 @@ def test_crash_detection(tmp_path: Path) -> None:
         "int main(void) { *(volatile int *)0 = 1; return 0; }\n",
         encoding="utf-8",
     )
-    assert grade_snapshot(snapshot, get_exercise("hello_exam")).reason == "runtime error"
+    result = grade_snapshot(snapshot, get_exercise("hello_exam"))
+    assert result.reason == "runtime error"
+    assert "SIGSEGV" in (result.detail or "")
 
 
 def test_symlinked_submission_is_rejected(tmp_path: Path) -> None:
@@ -95,3 +100,14 @@ def test_symlinked_submission_is_rejected(tmp_path: Path) -> None:
     target.write_text("int main(void) { return 0; }\n")
     (assignment / "hello_exam.c").symlink_to(target)
     assert grade_snapshot(snapshot, get_exercise("hello_exam")).reason == "compilation error"
+
+
+def test_compiler_diagnostics_name_the_student_file(tmp_path: Path) -> None:
+    snapshot = tmp_path / "snapshot"
+    assignment = snapshot / "hello_exam"
+    assignment.mkdir(parents=True)
+    (assignment / "hello_exam.c").write_text("this is not C\n", encoding="utf-8")
+    result = grade_snapshot(snapshot, get_exercise("hello_exam"))
+    assert result.reason == "compilation error"
+    assert "hello_exam.c" in (result.detail or "")
+    assert "/input/source.c" not in (result.detail or "")
