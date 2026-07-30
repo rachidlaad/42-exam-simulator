@@ -41,3 +41,26 @@ def grading(workspace: Path, name: str, **fields: Any) -> None:
 def git(workspace: Path, name: str, **fields: Any) -> None:
     append_trace(workspace, "git.log", name, **fields)
 
+
+def grading_results(workspace: Path) -> list[dict[str, Any]]:
+    """Read public grading-result records, tolerating partial/corrupt lines."""
+    path = workspace / "traces" / "grademe.log"
+    if not path.exists():
+        return []
+    results: list[dict[str, Any]] = []
+    try:
+        lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+    except OSError:
+        return []
+    for line in lines:
+        try:
+            record = json.loads(line)
+        except (json.JSONDecodeError, TypeError):
+            continue
+        if (
+            isinstance(record, dict)
+            and record.get("event") == "grading_result"
+            and isinstance(record.get("reason"), str)
+        ):
+            results.append(record)
+    return results

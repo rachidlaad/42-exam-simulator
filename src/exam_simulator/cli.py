@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+from collections import Counter
 import getpass
 import os
 import math
@@ -23,7 +24,7 @@ from .git_server import latest_pushed_commit
 from .importer import DEFAULT_URL, import_subjects
 from .session import SessionError, SessionLocked, load_state, save_state
 from .sandbox import SandboxUnavailable
-from .traces import event
+from .traces import event, grading_results
 from .workspace import create_workspace
 
 console = Console()
@@ -214,11 +215,24 @@ def status_command(argv: Sequence[str] | None = None) -> int:
     except SessionError as exc:
         console.print(f"[red]{exc}[/red]")
         return 2
-    table = Table(show_header=False)
+    results = grading_results(workspace)
+    failures = [record for record in results if not record.get("accepted")]
+    failure_reasons = Counter(record["reason"] for record in failures)
+    total_attempts = sum(state.attempt_counts.values())
+    total_failures = max(total_attempts - len(state.passed_exercises), len(failures))
+    current_attempts = (
+        state.attempt_counts.get(state.current_exercise, 0)
+        if state.current_exercise
+        else 0
+    )
+    cooldown_seconds = remaining_cooldown(state)
+    cooldown_minutes, cooldown_remainder = divmod(cooldown_seconds, 60)
+
+    table = Table(title="Exam status", show_header=False)
     rows = (
         ("Login", state.login),
         ("Mode", state.mode),
-        ("Score", f"{state.score}/100"),
+        ("Points", f"{state.score}/100"),
         (
             "Progress",
             f"{min(state.current_index + 1, len(state.selected_exercises))}"
@@ -229,17 +243,62 @@ def status_command(argv: Sequence[str] | None = None) -> int:
         ("Elapsed time", _format_duration(_elapsed_seconds(state))),
         ("Remaining time", _remaining_label(state)),
         ("Pushed commit", latest_pushed_commit(workspace) or "none"),
+        ("Total grading attempts", str(total_attempts)),
+        ("Total failed attempts", str(total_failures)),
+        ("Current exercise attempts", str(current_attempts)),
+        ("Consecutive failures", str(state.consecutive_failures)),
+        ("Cooldown", f"{cooldown_minutes:02d}:{cooldown_remainder:02d}"),
         (
-            "Attempts",
-            str(sum(state.attempt_counts.values())),
+            "Last grading result",
+            results[-1]["reason"] if results else "none",
         ),
-        ("Cooldown", f"{remaining_cooldown(state)} seconds"),
-        ("Passed exercises", ", ".join(state.passed_exercises) or "none"),
         ("Finished", "yes" if state.finished else "no"),
     )
     for label, value in rows:
         table.add_row(label, value)
     console.print(table)
+
+    failure_table = Table(title="Failure summary")
+    failure_table.add_column("Reason")
+    failure_table.add_column("Count", justify="right")
+    if failure_reasons:
+        preferred_order = (
+            "compilation error",
+            "forbidden function",
+            "wrong output",
+            "timeout",
+            "runtime error",
+        )
+        for reason in preferred_order:
+            if failure_reasons[reason]:
+                failure_table.add_row(reason, str(failure_reasons[reason]))
+        for reason in sorted(set(failure_reasons) - set(preferred_order)):
+            failure_table.add_row(reason, str(failure_reasons[reason]))
+    else:
+        failure_table.add_row("No failed grading attempts", "0")
+    console.print(failure_table)
+
+    history_table = Table(title="Previous exercises")
+    history_table.add_column("Exercise")
+    history_table.add_column("Level", justify="right")
+    history_table.add_column("Points", justify="right")
+    history_table.add_column("Attempts", justify="right")
+    history_table.add_column("Failures", justify="right")
+    points_per_exercise = int(exam_config().get("points_per_exercise", 10))
+    if state.passed_exercises:
+        for exercise_id in state.passed_exercises:
+            exercise = get_exercise(exercise_id)
+            attempts = state.attempt_counts.get(exercise_id, 1)
+            history_table.add_row(
+                exercise_id,
+                str(exercise.level),
+                str(points_per_exercise),
+                str(attempts),
+                str(max(0, attempts - 1)),
+            )
+    else:
+        history_table.add_row("No exercises passed yet", "-", "0", "0", "0")
+    console.print(history_table)
     event(workspace, "status_called")
     return 0
 

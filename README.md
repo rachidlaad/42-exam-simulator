@@ -91,6 +91,11 @@ exam-reset
 exam-import-subjects --url http://nigal.freeshell.org/42/exam-review.php
 ```
 
+`status` shows current points and progress, timing, pushed commit, current and
+total attempts, consecutive failures and cooldown, failure counts grouped by
+reason, and a per-exercise history with attempts and failures. Future exercise
+names remain hidden in exam mode.
+
 Every command accepts `--workspace PATH`. Alternatively, set
 `EXAM_SIMULATOR_HOME` to the exam workspace path.
 

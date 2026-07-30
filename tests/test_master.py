@@ -3,12 +3,16 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from rich.console import Console
+
+import exam_simulator.cli as cli_module
 from exam_simulator import __version__
 from exam_simulator.catalog import CATALOG, get_exercise
 from exam_simulator.config import exam_config
 from exam_simulator.function_tests import harnesses
 from exam_simulator.grader import PROGRAM_TESTS, grade_snapshot
-from exam_simulator.session import load_state
+from exam_simulator.session import load_state, save_state
+from exam_simulator.traces import grading
 from exam_simulator.workspace import create_workspace
 
 
@@ -88,3 +92,45 @@ def test_malloc_function_reaches_hidden_harness(tmp_path: Path) -> None:
     )
     result = grade_snapshot(tmp_path / "snapshot", get_exercise("ft_range"))
     assert result.reason == "wrong output"
+
+
+def test_status_summarizes_points_failures_and_history(
+    tmp_path: Path, monkeypatch
+) -> None:
+    workspace = tmp_path / "exam"
+    create_workspace(workspace)
+    state = load_state(workspace)
+    state.score = 10
+    state.current_index = 1
+    state.current_exercise = "aff_a"
+    state.passed_exercises = ["hello_exam"]
+    state.attempt_counts = {"hello_exam": 3, "aff_a": 2}
+    state.consecutive_failures = 2
+    save_state(workspace, state)
+    for exercise, reason, accepted in (
+        ("hello_exam", "wrong output", False),
+        ("hello_exam", "compilation error", False),
+        ("hello_exam", "accepted", True),
+        ("aff_a", "timeout", False),
+        ("aff_a", "wrong output", False),
+    ):
+        grading(
+            workspace,
+            "grading_result",
+            exercise=exercise,
+            reason=reason,
+            accepted=accepted,
+            commit="test",
+        )
+    capture = Console(record=True, width=120)
+    monkeypatch.setattr(cli_module, "console", capture)
+    assert cli_module.status_command(["--workspace", str(workspace)]) == 0
+    output = capture.export_text()
+    assert "Points" in output and "10/100" in output
+    assert "Total failed attempts" in output and "4" in output
+    assert "wrong output" in output
+    assert "compilation error" in output
+    assert "timeout" in output
+    assert "Previous exercises" in output
+    assert "hello_exam" in output
+    assert "Attempts" in output and "Failures" in output
