@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pytest
 
+from exam_simulator.catalog import get_exercise
 from exam_simulator.cli import default_workspace, finish_command, reset_command
 from exam_simulator.git_server import latest_pushed_commit
 from exam_simulator.grader import GradeResult, grade_pushed
@@ -53,6 +54,26 @@ def test_reset_archives_previous_session(tmp_path: Path) -> None:
     assert len(archives) == 1
     assert (archives[0] / "rendu" / "notes.txt").read_text() == "archived"
     assert (workspace / ".server" / "rendu.git" / "HEAD").is_file()
+
+
+def test_reset_can_start_a_hard_session(tmp_path: Path) -> None:
+    workspace = tmp_path / "exam"
+    create_workspace(workspace)
+    assert (
+        reset_command(
+            [
+                "--workspace",
+                str(workspace),
+                "-hard",
+                "3",
+                "--yes",
+            ]
+        )
+        == 0
+    )
+    state = load_state(workspace)
+    assert state.minimum_level == 3
+    assert all(get_exercise(item).level >= 3 for item in state.selected_exercises)
 
 
 def test_exam_time_expiration_finishes_session(tmp_path: Path) -> None:

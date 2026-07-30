@@ -93,6 +93,18 @@ advance from 1 through 10, while difficulty is constrained to move only
 forward: Beginner → Intermediate → Advanced → Expert. The last two positions
 are selected from reviewed exercises that require `malloc`.
 
+Set a minimum difficulty with `-hard N` (or `--hard N`). For example:
+
+```sh
+examshell -hard 3
+```
+
+This selects only Level 3 and Level 4 exercises. The normal 10-slot difficulty
+plan is raised to the requested floor, so Level 3 produces eight Level 3
+exercises followed by two Level 4 exercises. Existing sessions are never
+silently replaced; use `exam-reset -hard 3 --yes` to archive a session and
+start a fresh Level 3+ exam in the same workspace.
+
 Useful commands:
 
 ```sh
@@ -104,8 +116,9 @@ exam-import-subjects --url http://nigal.freeshell.org/42/exam-review.php
 
 `status` shows current points and progress, timing, pushed commit, current and
 total attempts, consecutive failures and cooldown, failure counts grouped by
-reason, the most recent safe failure diagnostics, and a per-exercise history
-with attempts and failures. Future exercise names remain hidden in exam mode.
+reason, the session's minimum difficulty, the most recent safe failure
+diagnostics, and a per-exercise history with attempts and failures. Future
+exercise names remain hidden in exam mode.
 
 Every command accepts `--workspace PATH`. Alternatively, set
 `EXAM_SIMULATOR_HOME` to the exam workspace path.

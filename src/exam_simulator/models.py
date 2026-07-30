@@ -38,6 +38,7 @@ class SessionState:
     started_at: str
     duration_seconds: int
     mode: str
+    minimum_level: int = 1
     score: int = 0
     current_index: int = 0
     current_level: int = 1

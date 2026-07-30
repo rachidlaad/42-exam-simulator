@@ -1,9 +1,12 @@
 from __future__ import annotations
 
+import random
+
 import pytest
 
 import exam_simulator.workspace as workspace_module
 from exam_simulator.catalog import get_exercise
+from exam_simulator.scheduler import select_exercises
 
 
 TEST_SEQUENCE = [
@@ -32,8 +35,10 @@ def explicitly_enable_test_host_fallback():
 @pytest.fixture(autouse=True)
 def deterministic_workspace_selection(monkeypatch: pytest.MonkeyPatch) -> None:
     def select_for_tests(catalog, **kwargs):
-        del catalog, kwargs
-        return [get_exercise(exercise_id) for exercise_id in TEST_SEQUENCE]
+        difficulty_plan = list(kwargs.get("difficulty_plan", ()))
+        if difficulty_plan == [1, 1, 1, 2, 2, 2, 3, 3, 4, 4]:
+            return [get_exercise(exercise_id) for exercise_id in TEST_SEQUENCE]
+        return select_exercises(catalog, rng=random.Random(0), **kwargs)
 
     monkeypatch.setattr(
         workspace_module, "select_exercises", select_for_tests

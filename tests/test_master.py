@@ -66,7 +66,31 @@ def test_new_exam_has_ten_exercises_and_four_hours(tmp_path: Path) -> None:
 
 
 def test_master_version() -> None:
-    assert __version__ == "1.0.2"
+    assert __version__ == "1.1.0"
+
+
+@pytest.mark.parametrize("minimum_level", [1, 2, 3, 4])
+def test_hard_mode_uses_only_requested_level_and_above(
+    tmp_path: Path, minimum_level: int
+) -> None:
+    workspace = tmp_path / f"hard-{minimum_level}" / "exam"
+    create_workspace(workspace, minimum_level=minimum_level)
+    state = load_state(workspace)
+    expected_levels = [
+        max(minimum_level, int(level))
+        for level in exam_config()["difficulty_plan"]
+    ]
+    selected = [get_exercise(exercise_id) for exercise_id in state.selected_exercises]
+    keys = [canonical_exercise_key(exercise) for exercise in selected]
+    assert state.minimum_level == minimum_level
+    assert [exercise.level for exercise in selected] == expected_levels
+    assert len(keys) == len(set(keys)) == 10
+    assert all(exercise.requires_malloc for exercise in selected[-2:])
+
+
+def test_hard_mode_rejects_an_invalid_minimum(tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match="between 1 and 4"):
+        create_workspace(tmp_path / "exam", minimum_level=5)
 
 
 def test_header_based_function_reaches_hidden_harness(tmp_path: Path) -> None:
@@ -151,6 +175,7 @@ def test_status_summarizes_points_failures_and_history(
     assert cli_module.status_command(["--workspace", str(workspace)]) == 0
     output = capture.export_text()
     assert "Points" in output and "10/100" in output
+    assert "Minimum difficulty" in output and "Beginner" in output
     assert "Exam level" in output and "Level 2 of 10" in output
     assert "Beginner" in output
     assert "Total failed attempts" in output and "4" in output
@@ -178,6 +203,21 @@ def test_scheduler_never_duplicates_or_decreases_difficulty() -> None:
         assert len(keys) == len(set(keys)) == 10
         assert levels == sorted(levels)
         assert all(exercise.requires_malloc for exercise in selected[-2:])
+
+
+def test_hard_level_four_always_reserves_malloc_tail() -> None:
+    config = exam_config()
+    plan = [4] * int(config["exercises_per_exam"])
+    for seed in range(500):
+        selected = select_exercises(
+            CATALOG,
+            rng=random.Random(seed),
+            difficulty_plan=plan,
+            malloc_exercises_at_end=2,
+        )
+        assert len({canonical_exercise_key(item) for item in selected}) == 10
+        assert all(item.level == 4 for item in selected)
+        assert all(item.requires_malloc for item in selected[-2:])
 
 
 def test_scheduler_rejects_a_decreasing_difficulty_plan() -> None:
@@ -209,3 +249,45 @@ def test_grademe_prints_safe_failure_detail_in_exam_mode(
     assert "Failure diagnostics" in output
     assert "test 2/3" in output
     assert "missing final newline" in output
+
+
+def test_examshell_hard_creates_a_filtered_session(
+    tmp_path: Path, monkeypatch
+) -> None:
+    workspace = tmp_path / "exam"
+    monkeypatch.setattr("builtins.input", lambda prompt: "exam")
+    monkeypatch.setattr(cli_module.getpass, "getpass", lambda prompt: "exam")
+    assert (
+        cli_module.examshell(
+            ["--workspace", str(workspace), "-hard", "3"]
+        )
+        == 0
+    )
+    state = load_state(workspace)
+    assert state.minimum_level == 3
+    assert all(
+        get_exercise(exercise_id).level >= 3
+        for exercise_id in state.selected_exercises
+    )
+
+
+def test_examshell_hard_does_not_replace_an_existing_session(
+    tmp_path: Path, monkeypatch
+) -> None:
+    workspace = tmp_path / "exam"
+    create_workspace(workspace)
+    original = load_state(workspace)
+    capture = Console(record=True, width=120)
+    monkeypatch.setattr(cli_module, "console", capture)
+    monkeypatch.setattr("builtins.input", lambda prompt: "exam")
+    monkeypatch.setattr(cli_module.getpass, "getpass", lambda prompt: "exam")
+    assert (
+        cli_module.examshell(
+            ["--workspace", str(workspace), "-hard", "3"]
+        )
+        == 2
+    )
+    current = load_state(workspace)
+    assert current.session_id == original.session_id
+    assert current.minimum_level == 1
+    assert "was not overwritten" in capture.export_text()

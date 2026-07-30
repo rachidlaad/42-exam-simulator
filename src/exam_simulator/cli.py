@@ -49,6 +49,18 @@ def default_workspace() -> Path:
     return current / "exam"
 
 
+def _add_hard_option(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
+        "-hard",
+        "--hard",
+        dest="minimum_level",
+        type=int,
+        choices=(1, 2, 3, 4),
+        metavar="N",
+        help="use only exercises from Level N and above",
+    )
+
+
 def examshell(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="examshell")
     parser.add_argument("--mode", choices=("exam", "practice"), default="exam")
@@ -56,6 +68,7 @@ def examshell(argv: Sequence[str] | None = None) -> int:
     parser.add_argument(
         "--exercise", help="select/skip to an exercise in practice mode"
     )
+    _add_hard_option(parser)
     args = parser.parse_args(argv)
 
     login = input("login: ")
@@ -68,8 +81,24 @@ def examshell(argv: Sequence[str] | None = None) -> int:
     try:
         state = load_state(workspace)
     except SessionError:
-        create_workspace(workspace, login=login, mode=args.mode)
+        create_workspace(
+            workspace,
+            login=login,
+            mode=args.mode,
+            minimum_level=args.minimum_level or 1,
+        )
         state = load_state(workspace)
+    if (
+        args.minimum_level is not None
+        and state.minimum_level != args.minimum_level
+    ):
+        console.print(
+            "[red]This workspace already contains a "
+            f"Level {state.minimum_level}+ session. It was not overwritten. "
+            f"Run `exam-reset -hard {args.minimum_level} --yes` in this "
+            "workspace to archive it and start the requested difficulty.[/red]"
+        )
+        return 2
     expected_count = int(exam_config().get("exercises_per_exam", 10))
     if state.mode == "exam" and len(state.selected_exercises) != expected_count:
         console.print(
@@ -92,6 +121,12 @@ def examshell(argv: Sequence[str] | None = None) -> int:
                 f"[red]{exercise.id} has no reviewed hidden grader yet.[/red]"
             )
             return 2
+        if exercise.level < state.minimum_level:
+            console.print(
+                f"[red]{exercise.id} is below this session's minimum "
+                f"difficulty (Level {state.minimum_level}).[/red]"
+            )
+            return 2
         state.current_exercise = exercise.id
         state.current_level = exercise.level
         state.current_index = 0
@@ -108,6 +143,11 @@ def examshell(argv: Sequence[str] | None = None) -> int:
     console.print(
         f"Difficulty: {DIFFICULTY_LABELS.get(state.current_level, 'Unknown')} "
         f"({state.current_level}/4)"
+    )
+    console.print(
+        "Minimum difficulty: "
+        f"{DIFFICULTY_LABELS.get(state.minimum_level, 'Unknown')} "
+        f"({state.minimum_level}/4)"
     )
     console.print(f"Active exercise: {state.current_exercise}")
     console.print(f"Remaining time: {_remaining_label(state)}")
@@ -245,6 +285,11 @@ def status_command(argv: Sequence[str] | None = None) -> int:
     rows = (
         ("Login", state.login),
         ("Mode", state.mode),
+        (
+            "Minimum difficulty",
+            f"{DIFFICULTY_LABELS.get(state.minimum_level, 'Unknown')} "
+            f"({state.minimum_level}/4)",
+        ),
         ("Points", f"{state.score}/100"),
         (
             "Progress",
@@ -373,8 +418,10 @@ def reset_command(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--workspace", type=Path, default=default_workspace())
     parser.add_argument("--mode", choices=("exam", "practice"), default="exam")
     parser.add_argument("--yes", action="store_true")
+    _add_hard_option(parser)
     args = parser.parse_args(argv)
     workspace = args.workspace.expanduser().resolve()
+    minimum_level = args.minimum_level
     if workspace.exists() and not args.yes:
         answer = input(
             "Archive this session and create a fresh exam? [y/N] "
@@ -387,6 +434,8 @@ def reset_command(argv: Sequence[str] | None = None) -> int:
         try:
             state = load_state(workspace)
             suffix = state.session_id.split("-", 1)[0]
+            if minimum_level is None:
+                minimum_level = state.minimum_level
         except SessionError:
             suffix = "unknown"
         stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
@@ -395,8 +444,15 @@ def reset_command(argv: Sequence[str] | None = None) -> int:
             console.print(f"[red]Archive target already exists: {archive}[/red]")
             return 2
         shutil.move(str(workspace), str(archive))
-    create_workspace(workspace, mode=args.mode)
+    create_workspace(
+        workspace,
+        mode=args.mode,
+        minimum_level=minimum_level or 1,
+    )
     if archive:
         console.print(f"Previous session archived at: {archive}")
-    console.print(f"Fresh {args.mode} session created at: {workspace}")
+    console.print(
+        f"Fresh {args.mode} session created at Level "
+        f"{minimum_level or 1}+ in: {workspace}"
+    )
     return 0

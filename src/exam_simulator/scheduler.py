@@ -35,10 +35,37 @@ def select_exercises(
     ):
         raise ValueError("Difficulty must increase gradually and never decrease")
     chooser = rng or random.SystemRandom()
+    count = min(max(0, malloc_exercises_at_end), len(difficulty_plan))
+    tail_start = len(difficulty_plan) - count
+    reserved: dict[int, Exercise] = {}
+    reserved_ids: set[str] = set()
+    reserved_keys: set[str] = set()
+    for position in range(tail_start, len(difficulty_plan)):
+        level = difficulty_plan[position]
+        malloc_candidates = [
+            exercise
+            for exercise in catalog
+            if (
+                exercise.level == level
+                and exercise.requires_malloc
+                and exercise.gradable
+                and exercise.id not in reserved_ids
+                and canonical_exercise_key(exercise) not in reserved_keys
+            )
+        ]
+        if malloc_candidates:
+            choice = chooser.choice(malloc_candidates)
+            reserved[position] = choice
+            reserved_ids.add(choice.id)
+            reserved_keys.add(canonical_exercise_key(choice))
+
     selected: list[Exercise] = []
-    selected_ids: set[str] = set()
-    selected_keys: set[str] = set()
-    for level in difficulty_plan:
+    selected_ids = set(reserved_ids)
+    selected_keys = set(reserved_keys)
+    for position, level in enumerate(difficulty_plan):
+        if position in reserved:
+            selected.append(reserved[position])
+            continue
         candidates = [
             exercise
             for exercise in catalog
@@ -57,33 +84,6 @@ def select_exercises(
         selected.append(choice)
         selected_ids.add(choice.id)
         selected_keys.add(canonical_exercise_key(choice))
-    count = min(max(0, malloc_exercises_at_end), len(selected))
-    for position in range(len(selected) - count, len(selected)):
-        level = difficulty_plan[position]
-        malloc_candidates = [
-            exercise
-            for exercise in catalog
-            if (
-                exercise.level == level
-                and exercise.requires_malloc
-                and exercise.gradable
-                and (
-                    exercise.id not in selected_ids
-                    or exercise.id == selected[position].id
-                )
-                and (
-                    canonical_exercise_key(exercise) not in selected_keys
-                    or exercise.id == selected[position].id
-                )
-            )
-        ]
-        if malloc_candidates:
-            selected_ids.discard(selected[position].id)
-            selected_keys.discard(canonical_exercise_key(selected[position]))
-            choice = chooser.choice(malloc_candidates)
-            selected[position] = choice
-            selected_ids.add(choice.id)
-            selected_keys.add(canonical_exercise_key(choice))
     if len({canonical_exercise_key(exercise) for exercise in selected}) != len(
         selected
     ):

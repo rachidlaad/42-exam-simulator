@@ -30,13 +30,19 @@ def create_workspace(
     login: str = "exam",
     mode: str = "exam",
     duration_seconds: int = 14_400,
+    minimum_level: int = 1,
 ) -> None:
+    if minimum_level not in {1, 2, 3, 4}:
+        raise ValueError("Minimum difficulty level must be between 1 and 4")
     for name in ("rendu", "subjects", "traces", ".exam"):
         (workspace / name).mkdir(parents=True, exist_ok=True)
     config = exam_config()
+    difficulty_plan = [
+        max(minimum_level, int(level)) for level in config["difficulty_plan"]
+    ]
     selected = select_exercises(
         CATALOG,
-        difficulty_plan=[int(level) for level in config["difficulty_plan"]],
+        difficulty_plan=difficulty_plan,
         malloc_exercises_at_end=int(config.get("malloc_exercises_at_end", 0)),
     )
     configured_duration = int(config.get("duration_seconds", duration_seconds))
@@ -45,12 +51,14 @@ def create_workspace(
         mode=mode,
         duration_seconds=configured_duration,
         selected_exercises=[exercise.id for exercise in selected],
+        minimum_level=minimum_level,
     )
     state.current_level = selected[0].level
     save_state(workspace, state)
     if mode == "practice":
         for exercise in CATALOG:
-            expose_subject(workspace, exercise, get_subject(exercise.id))
+            if exercise.level >= minimum_level:
+                expose_subject(workspace, exercise, get_subject(exercise.id))
     else:
         active = get_exercise(state.current_exercise)
         expose_subject(workspace, active, get_subject(active.id))
@@ -61,6 +69,7 @@ def create_workspace(
         session_id=state.session_id,
         login=state.login,
         mode=state.mode,
+        minimum_level=state.minimum_level,
     )
     for exercise in selected:
         event(
