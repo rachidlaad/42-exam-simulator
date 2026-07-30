@@ -11,6 +11,7 @@ from typing import Sequence
 from rich.console import Console
 
 from .auth import authenticate
+from .grader import grade_pushed
 from .session import SessionError, load_state
 from .workspace import create_workspace
 
@@ -57,8 +58,24 @@ def _not_implemented(name: str) -> None:
     raise SystemExit(2)
 
 
+def grademe(argv: Sequence[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="grademe")
+    parser.add_argument("--workspace", type=Path, default=default_workspace())
+    args = parser.parse_args(argv)
+    try:
+        result = grade_pushed(args.workspace.expanduser().resolve())
+    except SessionError as exc:
+        console.print(f"[red]{exc}[/red]")
+        return 2
+    if result.accepted:
+        console.print("[bold green]ACCEPTED[/bold green]")
+        return 0
+    console.print(f"[bold red]NOT ACCEPTED[/bold red] ({result.reason})")
+    return 1
+
+
 def grademe_main() -> None:
-    _not_implemented("grademe")
+    raise SystemExit(grademe())
 
 
 def status_main() -> None:
@@ -75,4 +92,3 @@ def import_main() -> None:
 
 def reset_main() -> None:
     _not_implemented("exam-reset")
-

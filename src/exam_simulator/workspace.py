@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from .git_server import initialize_git_server
 from .models import Exercise
 from .session import create_state, save_state
 
@@ -49,4 +50,4 @@ def create_workspace(
     )
     save_state(workspace, state)
     expose_subject(workspace, INITIAL_EXERCISE, INITIAL_SUBJECT)
-
+    initialize_git_server(workspace)
