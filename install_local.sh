@@ -17,7 +17,7 @@ python3 -m venv "${venv_dir}"
 "${venv_dir}/bin/python" -m pip install "${project_dir}"
 
 mkdir -p "${bin_dir}"
-for command in examshell grademe status finish exam-import-subjects exam-reset; do
+for command in examshell grademe status finish finished exam-import-subjects exam-reset; do
     ln -sfn "${venv_dir}/bin/${command}" "${bin_dir}/${command}"
 done
 
@@ -33,4 +33,3 @@ case ":${PATH}:" in
     *":${bin_dir}:"*) ;;
     *) echo "Add ${bin_dir} to PATH before using the simulator." ;;
 esac
-

@@ -33,6 +33,14 @@ The installer creates an isolated environment under
 builds `exam-simulator-runner:latest` when Docker is active. Add
 `~/.local/bin` to `PATH` if necessary.
 
+On WSL with Windows Terminal installed, create the clickable Ubuntu Desktop
+launcher with:
+
+```sh
+powershell.exe -NoProfile -ExecutionPolicy Bypass \
+  -File "$(wslpath -w scripts/create_windows_shortcut.ps1)"
+```
+
 For development:
 
 ```sh
@@ -89,7 +97,7 @@ Useful commands:
 
 ```sh
 status
-finish
+finished
 exam-reset
 exam-import-subjects --url http://nigal.freeshell.org/42/exam-review.php
 ```
@@ -184,7 +192,9 @@ hidden grader is registered.
 
 State writes are atomic and `grademe` uses an exclusive non-blocking lock.
 `exam-reset` asks for confirmation, archives the whole old workspace beside the
-new one, and creates a fresh bare remote. `finish` never deletes student work.
+new one, and creates a fresh bare remote. `finished` ends the current session
+without deleting student work. The older `finish` spelling remains available
+as a compatibility alias.
 
 Append-only JSON-lines logs are written to:
 

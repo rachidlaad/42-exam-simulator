@@ -66,7 +66,7 @@ def test_new_exam_has_ten_exercises_and_four_hours(tmp_path: Path) -> None:
 
 
 def test_master_version() -> None:
-    assert __version__ == "1.0.1"
+    assert __version__ == "1.0.2"
 
 
 def test_header_based_function_reaches_hidden_harness(tmp_path: Path) -> None:

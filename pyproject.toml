@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "exam-simulator"
-version = "1.0.1"
+version = "1.0.2"
 description = "Local 42 Piscine C exam simulator"
 readme = "README.md"
 requires-python = ">=3.12"
@@ -22,6 +22,7 @@ examshell = "exam_simulator.cli:examshell_main"
 grademe = "exam_simulator.cli:grademe_main"
 status = "exam_simulator.cli:status_main"
 finish = "exam_simulator.cli:finish_main"
+finished = "exam_simulator.cli:finished_main"
 exam-import-subjects = "exam_simulator.cli:import_main"
 exam-reset = "exam_simulator.cli:reset_main"
 

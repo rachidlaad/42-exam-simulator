@@ -148,6 +148,7 @@ def test_distribution_declares_all_console_commands() -> None:
         "grademe",
         "status",
         "finish",
+        "finished",
         "exam-import-subjects",
         "exam-reset",
     ):

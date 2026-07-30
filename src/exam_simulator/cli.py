@@ -165,7 +165,11 @@ def status_main() -> None:
 
 
 def finish_main() -> None:
-    raise SystemExit(finish_command())
+    raise SystemExit(finish_command(prog="finish"))
+
+
+def finished_main() -> None:
+    raise SystemExit(finish_command(prog="finished"))
 
 
 def import_main() -> None:
@@ -337,8 +341,10 @@ def status_command(argv: Sequence[str] | None = None) -> int:
     return 0
 
 
-def finish_command(argv: Sequence[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="finish")
+def finish_command(
+    argv: Sequence[str] | None = None, *, prog: str = "finished"
+) -> int:
+    parser = argparse.ArgumentParser(prog=prog)
     parser.add_argument("--workspace", type=Path, default=default_workspace())
     parser.add_argument("--yes", action="store_true")
     args = parser.parse_args(argv)
