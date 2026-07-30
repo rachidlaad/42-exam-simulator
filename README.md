@@ -12,6 +12,46 @@ hidden graders and are eligible for random selection. The remaining statements
 stay available for review/practice browsing but cannot enter a scored exam.
 The repository does not contain student C solutions.
 
+## Quick installation (Ubuntu / WSL)
+
+Make sure Docker Desktop is running with WSL integration enabled, or start the
+Docker daemon on native Linux. Then copy and run these commands:
+
+```sh
+sudo apt update
+sudo apt install -y git python3 python3-venv
+
+cd "$HOME"
+git clone https://github.com/rachidlaad/42-exam-simulator.git
+cd 42-exam-simulator
+chmod +x install_local.sh
+./install_local.sh
+
+grep -qxF 'export PATH="$HOME/.local/bin:$PATH"' "$HOME/.bashrc" \
+  || echo 'export PATH="$HOME/.local/bin:$PATH"' >> "$HOME/.bashrc"
+export PATH="$HOME/.local/bin:$PATH"
+
+mkdir -p "$HOME/42-exam-session"
+cd "$HOME/42-exam-session"
+examshell
+```
+
+Use `exam` for both the login and password. For later sessions, run:
+
+```sh
+cd "$HOME/42-exam-session"
+examshell
+```
+
+To verify the installation:
+
+```sh
+docker info
+examshell --help
+grademe --help
+status --help
+```
+
 ## Requirements
 
 - Linux or WSL
