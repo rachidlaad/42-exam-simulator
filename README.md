@@ -50,6 +50,12 @@ Start the intense final exam with:
 examshell -final -hard
 ```
 
+To use only the original reviewed catalog:
+
+```sh
+examshell -final -hard -onlycatalog
+```
+
 To verify the installation:
 
 ```sh
@@ -218,6 +224,23 @@ To archive the current final session and generate a different one:
 ```sh
 exam-reset -final -hard --yes
 ```
+
+### Original-catalog-only final
+
+Run:
+
+```sh
+examshell -final -hard -onlycatalog
+```
+
+This keeps the eight-hour timer and 20-exercise final structure, but randomly
+selects 20 unique exercises from the 22 reviewed Level-4 exercises in the
+original source catalog. Generated `final_*` exercises are completely excluded.
+Every exercise is worth 5 points, for a 100-point total. The catalog-only final
+uses its own workspace and never replaces an expanded final session.
+
+Use `examshell -onlycatalog` without `-final` for the normal four-hour,
+10-exercise original-catalog exam.
 
 Every command accepts `--workspace PATH`. Alternatively, set
 `EXAM_SIMULATOR_HOME` to the exam workspace path.

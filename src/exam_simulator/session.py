@@ -53,6 +53,7 @@ def create_state(
     time_limit_enabled: bool = True,
     exam_format: str = "standard",
     score_target: int = 100,
+    catalog_only: bool = False,
 ) -> SessionState:
     selected = selected_exercises or ["hello_exam"]
     return SessionState(
@@ -64,6 +65,7 @@ def create_state(
         ),
         mode=mode,
         exam_format=exam_format,
+        catalog_only=catalog_only,
         minimum_level=minimum_level,
         score_target=score_target,
         current_exercise=selected[0],

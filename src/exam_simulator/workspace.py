@@ -33,8 +33,15 @@ def create_workspace(
     minimum_level: int = 1,
     time_limit_enabled: bool = True,
     exam_format: str = "standard",
+    catalog_only: bool = False,
 ) -> None:
-    allowed_levels = {1, 2, 3, 4} if exam_format == "standard" else {3, 4, 5, 6}
+    allowed_levels = (
+        {1, 2, 3, 4}
+        if exam_format == "standard"
+        else {3, 4}
+        if catalog_only
+        else {3, 4, 5, 6}
+    )
     if minimum_level not in allowed_levels:
         lower, upper = min(allowed_levels), max(allowed_levels)
         raise ValueError(
@@ -43,18 +50,26 @@ def create_workspace(
     for name in ("rendu", "subjects", "traces", ".exam"):
         (workspace / name).mkdir(parents=True, exist_ok=True)
     config = exam_format_config(exam_format)
-    difficulty_plan = [
-        max(minimum_level, int(level)) for level in config["difficulty_plan"]
-    ]
+    raw_plan = (
+        config["catalog_only_difficulty_plan"]
+        if catalog_only and exam_format == "final"
+        else config["difficulty_plan"]
+    )
+    difficulty_plan = [max(minimum_level, int(level)) for level in raw_plan]
+    selection_format = "standard" if catalog_only else exam_format
     selected = select_exercises(
         CATALOG,
         difficulty_plan=difficulty_plan,
         malloc_exercises_at_end=int(config.get("malloc_exercises_at_end", 0)),
-        exam_format=exam_format,
-        unique_families=bool(config.get("unique_families", False)),
+        exam_format=selection_format,
+        unique_families=(
+            True
+            if catalog_only and exam_format == "final"
+            else bool(config.get("unique_families", False))
+        ),
         max_per_category=(
             int(config["max_per_category"])
-            if config.get("max_per_category") is not None
+            if not catalog_only and config.get("max_per_category") is not None
             else None
         ),
     )
@@ -67,6 +82,7 @@ def create_workspace(
         minimum_level=minimum_level,
         time_limit_enabled=time_limit_enabled,
         exam_format=exam_format,
+        catalog_only=catalog_only,
         score_target=sum(
             points_for_level(exam_format, exercise.level) for exercise in selected
         ),
@@ -76,7 +92,7 @@ def create_workspace(
     if mode == "practice":
         for exercise in CATALOG:
             if (
-                exercise.exam_format == exam_format
+                exercise.exam_format == selection_format
                 and exercise.level >= minimum_level
             ):
                 expose_subject(workspace, exercise, get_subject(exercise.id))
@@ -91,6 +107,7 @@ def create_workspace(
         login=state.login,
         mode=state.mode,
         exam_format=state.exam_format,
+        catalog_only=state.catalog_only,
         minimum_level=state.minimum_level,
         timer="enabled" if state.duration_seconds else "disabled",
     )

@@ -188,3 +188,89 @@ def test_reset_can_replace_standard_exam_with_final_hard(
     assert state.duration_seconds == 28_800
     assert len(state.selected_exercises) == 20
     assert "Fresh final exam session" in capture.export_text()
+
+
+def test_catalog_only_final_uses_twenty_original_exercises(
+    tmp_path: Path,
+) -> None:
+    workspace = tmp_path / "exam"
+    create_workspace(
+        workspace,
+        exam_format="final",
+        minimum_level=3,
+        catalog_only=True,
+    )
+    state = load_state(workspace)
+    selected = [get_exercise(item) for item in state.selected_exercises]
+    assert state.exam_format == "final"
+    assert state.catalog_only
+    assert state.duration_seconds == 28_800
+    assert state.score_target == 100
+    assert len(selected) == 20
+    assert len({item.id for item in selected}) == 20
+    assert all(item.exam_format == "standard" for item in selected)
+    assert all(item.level == 4 for item in selected)
+    assert not any(item.id.startswith("final_") for item in selected)
+
+
+def test_catalog_only_final_selection_is_random() -> None:
+    config = exam_format_config("final")
+    schedules = {
+        tuple(
+            item.id
+            for item in select_exercises(
+                CATALOG,
+                rng=random.Random(seed),
+                difficulty_plan=config["catalog_only_difficulty_plan"],
+                exam_format="standard",
+                unique_families=True,
+            )
+        )
+        for seed in range(50)
+    }
+    assert len(schedules) == 50
+
+
+def test_exact_catalog_only_final_command(tmp_path: Path, monkeypatch) -> None:
+    workspace = tmp_path / "exam"
+    capture = Console(record=True, width=120)
+    monkeypatch.setattr(cli_module, "console", capture)
+    monkeypatch.setattr("builtins.input", lambda prompt: "exam")
+    monkeypatch.setattr(cli_module.getpass, "getpass", lambda prompt: "exam")
+    assert (
+        cli_module.examshell(
+            [
+                "--workspace",
+                str(workspace),
+                "-final",
+                "-hard",
+                "-onlycatalog",
+            ]
+        )
+        == 0
+    )
+    state = load_state(workspace)
+    assert state.catalog_only
+    assert len(state.selected_exercises) == 20
+    output = capture.export_text()
+    assert "Exercise pool: original catalog" in output
+    assert "Score: 0/100" in output
+
+
+def test_catalog_only_final_scores_five_points_each(tmp_path: Path) -> None:
+    workspace = tmp_path / "exam"
+    create_workspace(
+        workspace,
+        exam_format="final",
+        minimum_level=3,
+        catalog_only=True,
+    )
+    state = load_state(workspace)
+    increments: list[int] = []
+    for exercise_id in list(state.selected_exercises):
+        previous = state.score
+        _accept_exercise(workspace, state, exercise_id)
+        increments.append(state.score - previous)
+    assert increments == [5] * 20
+    assert state.score == state.score_target == 100
+    assert state.finished

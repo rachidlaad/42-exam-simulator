@@ -42,6 +42,7 @@ class SessionState:
     duration_seconds: int
     mode: str
     exam_format: str = "standard"
+    catalog_only: bool = False
     minimum_level: int = 1
     score_target: int = 100
     score: int = 0

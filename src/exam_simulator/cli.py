@@ -74,6 +74,15 @@ def _add_final_option(parser: argparse.ArgumentParser) -> None:
     )
 
 
+def _add_onlycatalog_option(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
+        "-onlycatalog",
+        "--onlycatalog",
+        action="store_true",
+        help="select exercises only from the original reviewed catalog",
+    )
+
+
 def _add_timeoff_option(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "-timeoff",
@@ -93,11 +102,12 @@ def examshell(argv: Sequence[str] | None = None) -> int:
     _add_hard_option(parser)
     _add_timeoff_option(parser)
     _add_final_option(parser)
+    _add_onlycatalog_option(parser)
     args = parser.parse_args(argv)
 
     requested_format = "final" if args.final else "standard"
     if args.minimum_level is not None:
-        maximum_level = 6 if args.final else 4
+        maximum_level = 6 if args.final and not args.onlycatalog else 4
         minimum_level = 3 if args.final else 1
         if not minimum_level <= args.minimum_level <= maximum_level:
             parser.error(
@@ -122,6 +132,7 @@ def examshell(argv: Sequence[str] | None = None) -> int:
             minimum_level=args.minimum_level or (3 if args.final else 1),
             time_limit_enabled=not args.timeoff,
             exam_format=requested_format,
+            catalog_only=args.onlycatalog,
         )
         state = load_state(workspace)
     if args.final and state.exam_format != "final":
@@ -129,6 +140,13 @@ def examshell(argv: Sequence[str] | None = None) -> int:
             "[red]This workspace contains a standard exam and was not "
             "overwritten. Run `exam-reset -final -hard --yes` in this "
             "workspace, or start the final exam in a separate workspace.[/red]"
+        )
+        return 2
+    if args.onlycatalog and not state.catalog_only:
+        console.print(
+            "[red]This workspace uses the expanded exercise pool and was not "
+            "overwritten. Run `exam-reset -final -hard -onlycatalog --yes`, "
+            "or start the catalog-only exam in a separate workspace.[/red]"
         )
         return 2
     if (
@@ -174,7 +192,10 @@ def examshell(argv: Sequence[str] | None = None) -> int:
                 f"[red]{exercise.id} has no reviewed hidden grader yet.[/red]"
             )
             return 2
-        if exercise.exam_format != state.exam_format:
+        expected_exercise_format = (
+            "standard" if state.catalog_only else state.exam_format
+        )
+        if exercise.exam_format != expected_exercise_format:
             console.print(
                 f"[red]{exercise.id} belongs to the {exercise.exam_format} "
                 f"catalog, not this {state.exam_format} session.[/red]"
@@ -195,6 +216,9 @@ def examshell(argv: Sequence[str] | None = None) -> int:
 
     console.print("[green]Authentication successful.[/green]")
     console.print(f"Format: {state.exam_format}")
+    console.print(
+        f"Exercise pool: {'original catalog' if state.catalog_only else 'expanded'}"
+    )
     console.print(f"Score: {state.score}/{state.score_target}")
     console.print(
         f"Exam level: {min(state.current_index + 1, len(state.selected_exercises))}"
@@ -350,6 +374,10 @@ def status_command(argv: Sequence[str] | None = None) -> int:
         ("Mode", state.mode),
         ("Format", state.exam_format),
         (
+            "Exercise pool",
+            "original catalog" if state.catalog_only else "expanded",
+        ),
+        (
             "Minimum difficulty",
             f"{DIFFICULTY_LABELS.get(state.minimum_level, 'Unknown')} "
             f"({state.minimum_level}/{6 if state.exam_format == 'final' else 4})",
@@ -487,13 +515,21 @@ def reset_command(argv: Sequence[str] | None = None) -> int:
     _add_hard_option(parser)
     _add_timeoff_option(parser)
     _add_final_option(parser)
+    _add_onlycatalog_option(parser)
     args = parser.parse_args(argv)
     workspace = args.workspace.expanduser().resolve()
     minimum_level = args.minimum_level
     timer_off = args.timeoff
     exam_format = "final" if args.final else "standard"
+    catalog_only = args.onlycatalog
     if minimum_level is not None:
-        allowed_levels = {3, 4, 5, 6} if args.final else {1, 2, 3, 4}
+        allowed_levels = (
+            {3, 4, 5, 6}
+            if args.final and not catalog_only
+            else {3, 4}
+            if args.final
+            else {1, 2, 3, 4}
+        )
         if minimum_level not in allowed_levels:
             parser.error(
                 f"-hard must be between {min(allowed_levels)} and "
@@ -511,10 +547,12 @@ def reset_command(argv: Sequence[str] | None = None) -> int:
         try:
             state = load_state(workspace)
             suffix = state.session_id.split("-", 1)[0]
-            if minimum_level is None:
+            if minimum_level is None and not args.final:
                 minimum_level = state.minimum_level
             if not args.final:
                 exam_format = state.exam_format
+                if not args.onlycatalog:
+                    catalog_only = state.catalog_only
             if (
                 not timer_off
                 and state.mode == "exam"
@@ -535,11 +573,14 @@ def reset_command(argv: Sequence[str] | None = None) -> int:
         minimum_level=minimum_level or (3 if exam_format == "final" else 1),
         time_limit_enabled=not timer_off,
         exam_format=exam_format,
+        catalog_only=catalog_only,
     )
     if archive:
         console.print(f"Previous session archived at: {archive}")
     console.print(
-        f"Fresh {exam_format} {args.mode} session created at Level "
+        f"Fresh {exam_format} {args.mode} session using "
+        f"{'the original catalog' if catalog_only else 'the expanded pool'} "
+        f"at Level "
         f"{minimum_level or (3 if exam_format == 'final' else 1)}+ with timer "
         f"{'disabled' if timer_off else 'enabled'} in: {workspace}"
     )
