@@ -198,12 +198,16 @@ five exercises at each of Levels 3, 4, 5, and 6. Points depend on difficulty:
 | Level 5 — Master | 5 |
 | Level 6 — Extreme | 6 |
 
-The complete curve totals 100 points. Selection uses 20 distinct algorithm
+The complete curve totals 100 points. Selection uses system randomness for
+every new session, chooses 20 distinct algorithm
 families, limits every broad category to at most four exercises, and mixes
 advanced strings, dynamic programming, sequences, optimization, grids, and
-graphs. It has no forced malloc tail. All 108 final exercises permit only
-`write` as an external function; their difficulty comes from reasoning,
-correctness, edge cases, and algorithmic complexity rather than allocation.
+graphs. It has no forced malloc tail. The 108 final exercises use varied
+allowed-function profiles drawn from the original catalog: `write`, `malloc`,
+`free`, `atoi`, `printf`, and `exit`. Some exercises permit dynamic allocation,
+some do not, and allocation exercises can appear anywhere in the schedule.
+Difficulty comes from reasoning, correctness, edge cases, and complexity—not
+from forcing every exercise into the same function restrictions.
 
 The final mode has 27 algorithm families, each with a reviewed Level 3, 4, 5,
 and 6 pressure variant. Only the active subject is visible. Run `status` to see

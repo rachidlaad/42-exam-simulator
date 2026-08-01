@@ -26,14 +26,25 @@ def test_final_catalog_has_108_new_graded_exercises() -> None:
         6: 27,
     }
     assert len({exercise.family for exercise in final}) == 27
-    assert all(exercise.allowed_functions == ["write"] for exercise in final)
-    assert all(not exercise.requires_malloc for exercise in final)
+    original_palette = {"write", "malloc", "free", "atoi", "printf", "exit"}
+    profiles = {tuple(exercise.allowed_functions) for exercise in final}
+    assert len(profiles) == 7
+    assert all(set(exercise.allowed_functions) <= original_palette for exercise in final)
+    assert all(
+        exercise.requires_malloc == ("malloc" in exercise.allowed_functions)
+        for exercise in final
+    )
+    assert any(exercise.requires_malloc for exercise in final)
+    assert any(not exercise.requires_malloc for exercise in final)
     assert all(len(final_program_tests(exercise.id)) == 6 for exercise in final)
     assert all("Pressure constraints" in get_subject(exercise.id) for exercise in final)
 
 
 def test_final_schedule_is_intense_monotonic_and_diverse() -> None:
     config = exam_format_config("final")
+    schedules: set[tuple[str, ...]] = set()
+    malloc_outside_tail = False
+    non_malloc_tail = False
     for seed in range(250):
         selected = select_exercises(
             CATALOG,
@@ -48,7 +59,14 @@ def test_final_schedule_is_intense_monotonic_and_diverse() -> None:
         assert len({exercise.id for exercise in selected}) == 20
         assert len({exercise.family for exercise in selected}) == 20
         assert max(Counter(exercise.category for exercise in selected).values()) <= 4
-        assert not any(exercise.requires_malloc for exercise in selected)
+        assert any(exercise.requires_malloc for exercise in selected)
+        assert any(not exercise.requires_malloc for exercise in selected)
+        schedules.add(tuple(exercise.id for exercise in selected))
+        malloc_outside_tail |= any(item.requires_malloc for item in selected[:-2])
+        non_malloc_tail |= any(not item.requires_malloc for item in selected[-2:])
+    assert len(schedules) == 250
+    assert malloc_outside_tail
+    assert non_malloc_tail
 
 
 def test_final_workspace_has_eight_hours_twenty_exercises_and_100_points(

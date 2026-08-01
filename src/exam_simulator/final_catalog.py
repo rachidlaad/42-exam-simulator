@@ -638,6 +638,25 @@ TEMPLATES = (
 
 TEMPLATE_BY_SLUG = {template.slug: template for template in TEMPLATES}
 
+FUNCTION_PROFILES = (
+    ("write",),
+    ("write", "malloc", "free"),
+    ("write", "atoi"),
+    ("write", "printf"),
+    ("write", "atoi", "printf"),
+    ("write", "atoi", "printf", "malloc", "free"),
+    ("write", "exit"),
+)
+
+
+def final_allowed_functions(slug: str, level: int) -> list[str]:
+    """Assign a stable profile drawn only from the original catalog palette."""
+    template_index = next(
+        index for index, template in enumerate(TEMPLATES) if template.slug == slug
+    )
+    profile_index = (template_index + (level - 3) * 2) % len(FUNCTION_PROFILES)
+    return list(FUNCTION_PROFILES[profile_index])
+
 
 def _exercise_id(slug: str, level: int) -> str:
     return f"final_{slug}_l{level}"
@@ -648,18 +667,19 @@ def final_exercises() -> list[Exercise]:
     for level in range(3, 7):
         for template in TEMPLATES:
             exercise_id = _exercise_id(template.slug, level)
+            allowed_functions = final_allowed_functions(template.slug, level)
             exercises.append(
                 Exercise(
                     id=exercise_id,
                     level=level,
                     assignment_name=exercise_id,
                     expected_files=[f"{exercise_id}.c"],
-                    allowed_functions=["write"],
+                    allowed_functions=allowed_functions,
                     type="program",
                     subject_file=f"{exercise_id}.txt",
                     timeout_seconds=2.0,
                     memory_limit_mb=64,
-                    requires_malloc=False,
+                    requires_malloc="malloc" in allowed_functions,
                     test_module=exercise_id,
                     gradable=True,
                     exam_format="final",
@@ -716,12 +736,19 @@ def final_subject(exercise_id: str) -> str:
     example_output = template.solver(example_args)
     limits = {3: "moderate", 4: "large", 5: "very large", 6: "adversarial"}
     points = {3: 4, 4: 5, 5: 5, 6: 6}[level]
+    allowed_functions = final_allowed_functions(template.slug, level)
+    allocation_rule = (
+        "Malloc and free are allowed for this variant. Release any memory you "
+        "allocate before exiting."
+        if "malloc" in allowed_functions
+        else "Malloc is not allowed for this variant."
+    )
     return f"""Assignment: {exercise_id}
 Final difficulty: Level {level}
 Category: {template.category}
 Points: {points}
 Expected file: {exercise_id}.c
-Allowed functions: write
+Allowed functions: {', '.join(allowed_functions)}
 
 {template.title}
 
@@ -739,8 +766,8 @@ Pressure constraints
 This Level {level} variant includes {limits[level]} hidden cases. Solutions that
 recompute every range, enumerate all subsets blindly, expand compressed input,
 or rely on exponential recursion may exceed the time limit. You may define any
-number of helper functions, but the only external function allowed is write.
-Malloc is neither required nor allowed.
+number of helper functions, but only the listed external functions are allowed.
+{allocation_rule}
 
 Example
 -------

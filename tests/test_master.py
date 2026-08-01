@@ -75,7 +75,7 @@ def test_new_exam_has_ten_exercises_and_four_hours(tmp_path: Path) -> None:
 
 
 def test_master_version() -> None:
-    assert __version__ == "2.0.0"
+    assert __version__ == "2.0.1"
 
 
 @pytest.mark.parametrize("minimum_level", [1, 2, 3, 4])
