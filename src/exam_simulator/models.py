@@ -20,6 +20,9 @@ class Exercise:
     requires_malloc: bool = False
     test_module: str = ""
     gradable: bool = True
+    exam_format: str = "standard"
+    family: str = ""
+    category: str = "general"
 
     @classmethod
     def from_dict(cls, value: dict[str, Any]) -> "Exercise":
@@ -38,7 +41,9 @@ class SessionState:
     started_at: str
     duration_seconds: int
     mode: str
+    exam_format: str = "standard"
     minimum_level: int = 1
+    score_target: int = 100
     score: int = 0
     current_index: int = 0
     current_level: int = 1

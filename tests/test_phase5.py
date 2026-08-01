@@ -35,7 +35,11 @@ def test_practice_mode_exposes_all_subjects(tmp_path: Path) -> None:
     workspace = tmp_path / "exam"
     create_workspace(workspace, mode="practice")
     exposed = {path.name for path in (workspace / "subjects").glob("*.txt")}
-    assert exposed == {exercise.subject_file for exercise in CATALOG}
+    assert exposed == {
+        exercise.subject_file
+        for exercise in CATALOG
+        if exercise.exam_format == "standard"
+    }
     assert load_state(workspace).duration_seconds == 0
 
 
@@ -44,7 +48,9 @@ def test_hard_practice_mode_hides_lower_level_subjects(tmp_path: Path) -> None:
     create_workspace(workspace, mode="practice", minimum_level=3)
     exposed = {path.name for path in (workspace / "subjects").glob("*.txt")}
     assert exposed == {
-        exercise.subject_file for exercise in CATALOG if exercise.level >= 3
+        exercise.subject_file
+        for exercise in CATALOG
+        if exercise.exam_format == "standard" and exercise.level >= 3
     }
     assert load_state(workspace).minimum_level == 3
 

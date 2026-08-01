@@ -94,34 +94,27 @@ class HostSandbox:
         harness_source: str | None = None,
         linker_flags: Sequence[str] = (),
     ) -> ProcessResult:
-        sources = [
-            str(source_directory / name)
-            for name in expected_files
-            if name.endswith(".c")
-        ]
-        if harness_source is None:
-            return _run_limited_host(
-                [
-                    "cc",
-                    "-Wall",
-                    "-Wextra",
-                    "-Werror",
-                    *sources,
-                    *linker_flags,
-                    "-o",
-                    str(output),
-                ],
-                cwd=output.parent,
-                timeout_seconds=10,
-                memory_limit_mb=512,
-            )
         with tempfile.TemporaryDirectory(
-            prefix="exam-harness-", dir=runtime_temp_root()
+            prefix="exam-host-input-", dir=runtime_temp_root()
         ) as temporary_name:
-            harness_directory = Path(temporary_name)
-            harness_directory.chmod(0o755)
-            harness = harness_directory / "main.c"
-            harness.write_text(harness_source, encoding="utf-8")
+            staging = Path(temporary_name)
+            staging.chmod(0o755)
+            for filename in expected_files:
+                target = staging / filename
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(source_directory / filename, target)
+                target.chmod(0o644)
+            sources = [
+                str(staging / name)
+                for name in expected_files
+                if name.endswith(".c")
+            ]
+            output.parent.chmod(0o777)
+            if harness_source is not None:
+                harness = staging / "main.c"
+                harness.write_text(harness_source, encoding="utf-8")
+                harness.chmod(0o644)
+                sources.append(str(harness))
             return _run_limited_host(
                 [
                     "cc",
@@ -129,7 +122,6 @@ class HostSandbox:
                     "-Wextra",
                     "-Werror",
                     *sources,
-                    str(harness),
                     *linker_flags,
                     "-o",
                     str(output),
@@ -140,21 +132,35 @@ class HostSandbox:
             )
 
     def compile_object(self, source: Path, output: Path) -> ProcessResult:
-        return _run_limited_host(
-            [
-                "cc",
-                "-Wall",
-                "-Wextra",
-                "-Werror",
-                "-c",
-                str(source),
-                "-o",
-                str(output),
-            ],
-            cwd=output.parent,
-            timeout_seconds=10,
-            memory_limit_mb=512,
-        )
+        with tempfile.TemporaryDirectory(
+            prefix="exam-host-input-", dir=runtime_temp_root()
+        ) as temporary_name:
+            staging = Path(temporary_name)
+            staging.chmod(0o755)
+            staged_source = staging / source.name
+            shutil.copy2(source, staged_source)
+            staged_source.chmod(0o644)
+            for header in source.parent.glob("*.h"):
+                if header.is_file() and not header.is_symlink():
+                    target = staging / header.name
+                    shutil.copy2(header, target)
+                    target.chmod(0o644)
+            output.parent.chmod(0o777)
+            return _run_limited_host(
+                [
+                    "cc",
+                    "-Wall",
+                    "-Wextra",
+                    "-Werror",
+                    "-c",
+                    str(staged_source),
+                    "-o",
+                    str(output),
+                ],
+                cwd=output.parent,
+                timeout_seconds=10,
+                memory_limit_mb=512,
+            )
 
     def execute(
         self,

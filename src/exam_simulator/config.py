@@ -82,5 +82,26 @@ def exam_config() -> dict[str, Any]:
     return load_config("exam.yml")
 
 
+def exam_format_config(exam_format: str) -> dict[str, Any]:
+    """Return the scoring and scheduling configuration for a session format."""
+    config = exam_config()
+    if exam_format == "standard":
+        return config
+    if exam_format == "final":
+        value = config.get("final_exam")
+        if not isinstance(value, dict):
+            raise ValueError("Final exam configuration is missing")
+        return value
+    raise ValueError(f"Unknown exam format: {exam_format}")
+
+
+def points_for_level(exam_format: str, level: int) -> int:
+    config = exam_format_config(exam_format)
+    by_level = config.get("points_by_level")
+    if isinstance(by_level, dict):
+        return int(by_level[str(level)])
+    return int(config.get("points_per_exercise", 10))
+
+
 def cooldown_config() -> dict[str, Any]:
     return load_config("cooldowns.yml")

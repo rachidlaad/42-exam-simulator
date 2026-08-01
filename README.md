@@ -6,11 +6,12 @@ exercise**, and runs for **four hours**. The grading boundary is the local bare
 repository, not the student's working tree: `grademe` clones the remote into a
 native Linux temporary directory and grades only its latest pushed commit.
 
-The catalog contains all **68 unique statements** from the configured source
-page plus four simulator fixtures. **61 exercises** currently have reviewed
-hidden graders and are eligible for random selection. The remaining statements
-stay available for review/practice browsing but cannot enter a scored exam.
-The repository does not contain student C solutions.
+The standard catalog contains all **68 unique statements** from the configured
+source page plus four simulator fixtures. **61 standard exercises** have
+reviewed hidden graders. The separate final-exam catalog adds **108 graded
+algorithm exercises** across Levels 3–6, for **180 catalog entries** and **169
+gradable exercises** in total. The repository does not contain student C
+solutions.
 
 ## Quick installation (Ubuntu / WSL)
 
@@ -41,6 +42,12 @@ Use `exam` for both the login and password. For later sessions, run:
 ```sh
 cd "$HOME/42-exam-session"
 examshell
+```
+
+Start the intense final exam with:
+
+```sh
+examshell -final -hard
 ```
 
 To verify the installation:
@@ -172,6 +179,41 @@ total attempts, consecutive failures and cooldown, failure counts grouped by
 reason, the session's minimum difficulty and timer state, the most recent safe
 failure diagnostics, and a per-exercise history with attempts and failures.
 Future exercise names remain hidden in exam mode.
+
+## Eight-hour final exam
+
+Run the dedicated final format with:
+
+```sh
+examshell -final -hard
+```
+
+It creates an eight-hour exam with exactly 20 exercises and a gradual curve of
+five exercises at each of Levels 3, 4, 5, and 6. Points depend on difficulty:
+
+| Difficulty | Points per exercise |
+| --- | ---: |
+| Level 3 — Advanced | 4 |
+| Level 4 — Expert | 5 |
+| Level 5 — Master | 5 |
+| Level 6 — Extreme | 6 |
+
+The complete curve totals 100 points. Selection uses 20 distinct algorithm
+families, limits every broad category to at most four exercises, and mixes
+advanced strings, dynamic programming, sequences, optimization, grids, and
+graphs. It has no forced malloc tail. All 108 final exercises permit only
+`write` as an external function; their difficulty comes from reasoning,
+correctness, edge cases, and algorithmic complexity rather than allocation.
+
+The final mode has 27 algorithm families, each with a reviewed Level 3, 4, 5,
+and 6 pressure variant. Only the active subject is visible. Run `status` to see
+the earned points for every completed exercise without revealing future tasks.
+
+To archive the current final session and generate a different one:
+
+```sh
+exam-reset -final -hard --yes
+```
 
 Every command accepts `--workspace PATH`. Alternatively, set
 `EXAM_SIMULATOR_HOME` to the exam workspace path.

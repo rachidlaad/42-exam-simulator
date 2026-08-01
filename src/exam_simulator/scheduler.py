@@ -1,8 +1,9 @@
-"""Exercise selection across four levels."""
+"""Exercise selection across standard and final-exam difficulty levels."""
 
 from __future__ import annotations
 
 import random
+from collections import Counter
 from collections.abc import Sequence
 
 from .models import Exercise
@@ -26,6 +27,9 @@ def select_exercises(
     rng: random.Random | None = None,
     difficulty_plan: Sequence[int] = (1, 2, 3, 4),
     malloc_exercises_at_end: int = 0,
+    exam_format: str = "standard",
+    unique_families: bool = False,
+    max_per_category: int | None = None,
 ) -> list[Exercise]:
     if not difficulty_plan:
         raise ValueError("The difficulty plan cannot be empty")
@@ -47,6 +51,7 @@ def select_exercises(
             for exercise in catalog
             if (
                 exercise.level == level
+                and exercise.exam_format == exam_format
                 and exercise.requires_malloc
                 and exercise.gradable
                 and exercise.id not in reserved_ids
@@ -62,6 +67,11 @@ def select_exercises(
     selected: list[Exercise] = []
     selected_ids = set(reserved_ids)
     selected_keys = set(reserved_keys)
+    selected_families = {
+        exercise.family or canonical_exercise_key(exercise)
+        for exercise in reserved.values()
+    }
+    category_counts = Counter(exercise.category for exercise in reserved.values())
     for position, level in enumerate(difficulty_plan):
         if position in reserved:
             selected.append(reserved[position])
@@ -71,9 +81,19 @@ def select_exercises(
             for exercise in catalog
             if (
                 exercise.level == level
+                and exercise.exam_format == exam_format
                 and exercise.gradable
                 and exercise.id not in selected_ids
                 and canonical_exercise_key(exercise) not in selected_keys
+                and (
+                    not unique_families
+                    or (exercise.family or canonical_exercise_key(exercise))
+                    not in selected_families
+                )
+                and (
+                    max_per_category is None
+                    or category_counts[exercise.category] < max_per_category
+                )
             )
         ]
         if not candidates:
@@ -84,6 +104,8 @@ def select_exercises(
         selected.append(choice)
         selected_ids.add(choice.id)
         selected_keys.add(canonical_exercise_key(choice))
+        selected_families.add(choice.family or canonical_exercise_key(choice))
+        category_counts[choice.category] += 1
     if len({canonical_exercise_key(exercise) for exercise in selected}) != len(
         selected
     ):

@@ -4,6 +4,15 @@
   "points_per_exercise": 10,
   "difficulty_plan": [1, 1, 1, 2, 2, 2, 3, 3, 4, 4],
   "malloc_exercises_at_end": 2,
+  "final_exam": {
+    "duration_seconds": 28800,
+    "exercises_per_exam": 20,
+    "difficulty_plan": [3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 6, 6, 6, 6, 6],
+    "points_by_level": {"3": 4, "4": 5, "5": 5, "6": 6},
+    "malloc_exercises_at_end": 0,
+    "unique_families": true,
+    "max_per_category": 4
+  },
   "docker_image": "exam-simulator-runner:latest",
   "allow_host_fallback": false
 }

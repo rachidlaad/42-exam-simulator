@@ -51,6 +51,8 @@ def create_state(
     selected_exercises: list[str] | None = None,
     minimum_level: int = 1,
     time_limit_enabled: bool = True,
+    exam_format: str = "standard",
+    score_target: int = 100,
 ) -> SessionState:
     selected = selected_exercises or ["hello_exam"]
     return SessionState(
@@ -61,7 +63,9 @@ def create_state(
             0 if mode == "practice" or not time_limit_enabled else duration_seconds
         ),
         mode=mode,
+        exam_format=exam_format,
         minimum_level=minimum_level,
+        score_target=score_target,
         current_exercise=selected[0],
         selected_exercises=selected,
     )

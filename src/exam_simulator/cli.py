@@ -18,7 +18,7 @@ from rich.text import Text
 
 from .auth import authenticate
 from .catalog import get_exercise
-from .config import exam_config
+from .config import exam_format_config, points_for_level
 from .cooldown import CooldownActive, remaining_cooldown
 from .grader import grade_pushed
 from .git_server import latest_pushed_commit
@@ -35,6 +35,8 @@ DIFFICULTY_LABELS = {
     2: "Intermediate",
     3: "Advanced",
     4: "Expert",
+    5: "Master",
+    6: "Extreme",
 }
 
 
@@ -55,9 +57,20 @@ def _add_hard_option(parser: argparse.ArgumentParser) -> None:
         "--hard",
         dest="minimum_level",
         type=int,
-        choices=(1, 2, 3, 4),
+        choices=(1, 2, 3, 4, 5, 6),
+        nargs="?",
+        const=3,
         metavar="N",
-        help="use only exercises from Level N and above",
+        help="use only exercises from Level N and above (default: 3)",
+    )
+
+
+def _add_final_option(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
+        "-final",
+        "--final",
+        action="store_true",
+        help="start the 8-hour, 20-exercise final exam",
     )
 
 
@@ -79,7 +92,18 @@ def examshell(argv: Sequence[str] | None = None) -> int:
     )
     _add_hard_option(parser)
     _add_timeoff_option(parser)
+    _add_final_option(parser)
     args = parser.parse_args(argv)
+
+    requested_format = "final" if args.final else "standard"
+    if args.minimum_level is not None:
+        maximum_level = 6 if args.final else 4
+        minimum_level = 3 if args.final else 1
+        if not minimum_level <= args.minimum_level <= maximum_level:
+            parser.error(
+                f"-hard must be between {minimum_level} and {maximum_level} "
+                f"for the {requested_format} exam"
+            )
 
     login = input("login: ")
     password = getpass.getpass("password: ")
@@ -95,10 +119,18 @@ def examshell(argv: Sequence[str] | None = None) -> int:
             workspace,
             login=login,
             mode=args.mode,
-            minimum_level=args.minimum_level or 1,
+            minimum_level=args.minimum_level or (3 if args.final else 1),
             time_limit_enabled=not args.timeoff,
+            exam_format=requested_format,
         )
         state = load_state(workspace)
+    if args.final and state.exam_format != "final":
+        console.print(
+            "[red]This workspace contains a standard exam and was not "
+            "overwritten. Run `exam-reset -final -hard --yes` in this "
+            "workspace, or start the final exam in a separate workspace.[/red]"
+        )
+        return 2
     if (
         args.minimum_level is not None
         and state.minimum_level != args.minimum_level
@@ -119,12 +151,13 @@ def examshell(argv: Sequence[str] | None = None) -> int:
         state.duration_seconds = 0
         save_state(workspace, state)
         event(workspace, "timer_disabled", source="examshell")
-    expected_count = int(exam_config().get("exercises_per_exam", 10))
+    session_config = exam_format_config(state.exam_format)
+    expected_count = int(session_config.get("exercises_per_exam", 10))
     if state.mode == "exam" and len(state.selected_exercises) != expected_count:
         console.print(
             "[yellow]This workspace uses the legacy exam format. "
             "Run `exam-reset --yes` to archive it and start the "
-            f"{expected_count}-exercise master exam.[/yellow]"
+            f"{expected_count}-exercise {state.exam_format} exam.[/yellow]"
         )
         return 2
     if args.exercise:
@@ -141,6 +174,12 @@ def examshell(argv: Sequence[str] | None = None) -> int:
                 f"[red]{exercise.id} has no reviewed hidden grader yet.[/red]"
             )
             return 2
+        if exercise.exam_format != state.exam_format:
+            console.print(
+                f"[red]{exercise.id} belongs to the {exercise.exam_format} "
+                f"catalog, not this {state.exam_format} session.[/red]"
+            )
+            return 2
         if exercise.level < state.minimum_level:
             console.print(
                 f"[red]{exercise.id} is below this session's minimum "
@@ -155,19 +194,20 @@ def examshell(argv: Sequence[str] | None = None) -> int:
         save_state(workspace, state)
 
     console.print("[green]Authentication successful.[/green]")
-    console.print(f"Score: {state.score}/100")
+    console.print(f"Format: {state.exam_format}")
+    console.print(f"Score: {state.score}/{state.score_target}")
     console.print(
         f"Exam level: {min(state.current_index + 1, len(state.selected_exercises))}"
         f"/{len(state.selected_exercises)}"
     )
     console.print(
         f"Difficulty: {DIFFICULTY_LABELS.get(state.current_level, 'Unknown')} "
-        f"({state.current_level}/4)"
+        f"({state.current_level}/{6 if state.exam_format == 'final' else 4})"
     )
     console.print(
         "Minimum difficulty: "
         f"{DIFFICULTY_LABELS.get(state.minimum_level, 'Unknown')} "
-        f"({state.minimum_level}/4)"
+        f"({state.minimum_level}/{6 if state.exam_format == 'final' else 4})"
     )
     console.print(
         f"Timer: {'enabled' if state.duration_seconds else 'disabled'}"
@@ -308,13 +348,14 @@ def status_command(argv: Sequence[str] | None = None) -> int:
     rows = (
         ("Login", state.login),
         ("Mode", state.mode),
+        ("Format", state.exam_format),
         (
             "Minimum difficulty",
             f"{DIFFICULTY_LABELS.get(state.minimum_level, 'Unknown')} "
-            f"({state.minimum_level}/4)",
+            f"({state.minimum_level}/{6 if state.exam_format == 'final' else 4})",
         ),
         ("Timer", "enabled" if state.duration_seconds else "disabled"),
-        ("Points", f"{state.score}/100"),
+        ("Points", f"{state.score}/{state.score_target}"),
         (
             "Progress",
             f"{min(state.current_index + 1, len(state.selected_exercises))}"
@@ -329,7 +370,7 @@ def status_command(argv: Sequence[str] | None = None) -> int:
         (
             "Difficulty",
             f"{DIFFICULTY_LABELS.get(state.current_level, 'Unknown')} "
-            f"({state.current_level}/4)",
+            f"({state.current_level}/{6 if state.exam_format == 'final' else 4})",
         ),
         ("Elapsed time", _format_duration(_elapsed_seconds(state))),
         ("Remaining time", _remaining_label(state)),
@@ -390,7 +431,6 @@ def status_command(argv: Sequence[str] | None = None) -> int:
     history_table.add_column("Points", justify="right")
     history_table.add_column("Attempts", justify="right")
     history_table.add_column("Failures", justify="right")
-    points_per_exercise = int(exam_config().get("points_per_exercise", 10))
     if state.passed_exercises:
         for exam_level, exercise_id in enumerate(state.passed_exercises, start=1):
             exercise = get_exercise(exercise_id)
@@ -399,7 +439,7 @@ def status_command(argv: Sequence[str] | None = None) -> int:
                 str(exam_level),
                 exercise_id,
                 DIFFICULTY_LABELS.get(exercise.level, "Unknown"),
-                str(points_per_exercise),
+                str(points_for_level(state.exam_format, exercise.level)),
                 str(attempts),
                 str(max(0, attempts - 1)),
             )
@@ -433,7 +473,9 @@ def finish_command(
         state.finished_at = datetime.now(UTC).isoformat()
         save_state(workspace, state)
         event(workspace, "session_finish", final_score=state.score)
-    console.print(f"Exam finished. Final score: {state.score}/100")
+    console.print(
+        f"Exam finished. Final score: {state.score}/{state.score_target}"
+    )
     return 0
 
 
@@ -444,10 +486,19 @@ def reset_command(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--yes", action="store_true")
     _add_hard_option(parser)
     _add_timeoff_option(parser)
+    _add_final_option(parser)
     args = parser.parse_args(argv)
     workspace = args.workspace.expanduser().resolve()
     minimum_level = args.minimum_level
     timer_off = args.timeoff
+    exam_format = "final" if args.final else "standard"
+    if minimum_level is not None:
+        allowed_levels = {3, 4, 5, 6} if args.final else {1, 2, 3, 4}
+        if minimum_level not in allowed_levels:
+            parser.error(
+                f"-hard must be between {min(allowed_levels)} and "
+                f"{max(allowed_levels)} for the {exam_format} exam"
+            )
     if workspace.exists() and not args.yes:
         answer = input(
             "Archive this session and create a fresh exam? [y/N] "
@@ -462,6 +513,8 @@ def reset_command(argv: Sequence[str] | None = None) -> int:
             suffix = state.session_id.split("-", 1)[0]
             if minimum_level is None:
                 minimum_level = state.minimum_level
+            if not args.final:
+                exam_format = state.exam_format
             if (
                 not timer_off
                 and state.mode == "exam"
@@ -479,14 +532,15 @@ def reset_command(argv: Sequence[str] | None = None) -> int:
     create_workspace(
         workspace,
         mode=args.mode,
-        minimum_level=minimum_level or 1,
+        minimum_level=minimum_level or (3 if exam_format == "final" else 1),
         time_limit_enabled=not timer_off,
+        exam_format=exam_format,
     )
     if archive:
         console.print(f"Previous session archived at: {archive}")
     console.print(
-        f"Fresh {args.mode} session created at Level "
-        f"{minimum_level or 1}+ with timer "
+        f"Fresh {exam_format} {args.mode} session created at Level "
+        f"{minimum_level or (3 if exam_format == 'final' else 1)}+ with timer "
         f"{'disabled' if timer_off else 'enabled'} in: {workspace}"
     )
     return 0

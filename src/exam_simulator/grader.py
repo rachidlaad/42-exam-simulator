@@ -10,7 +10,7 @@ from pathlib import Path
 from .allowed_functions import validate_submission
 from .catalog import get_exercise, get_subject
 from .compiler import compile_program, run_program
-from .config import exam_config, runtime_temp_root
+from .config import exam_format_config, points_for_level, runtime_temp_root
 from .cooldown import apply_failure_cooldown, clear_cooldown, ensure_no_cooldown
 from .diagnostics import (
     compiler_diagnostic,
@@ -19,6 +19,7 @@ from .diagnostics import (
     stdout_mismatch_diagnostic,
 )
 from .function_tests import harnesses
+from .final_catalog import final_program_tests, final_test_labels, is_final_exercise
 from .git_server import GitError, clone_latest_pushed
 from .models import Exercise
 from .session import (
@@ -449,6 +450,8 @@ def grade_snapshot(snapshot: Path, exercise: Exercise) -> GradeResult:
 
 def _grade_program(assignment: Path, exercise: Exercise) -> GradeResult:
     test_cases = PROGRAM_TESTS.get(exercise.id)
+    if is_final_exercise(exercise.id):
+        test_cases = list(final_program_tests(exercise.id))
     if not test_cases:
         raise SessionError(
             f"Internal grader configuration error: no tests for {exercise.id}"
@@ -527,7 +530,11 @@ def _grade_program(assignment: Path, exercise: Exercise) -> GradeResult:
 
 
 def _program_test_label(exercise_id: str, one_based_index: int) -> str | None:
-    labels = PROGRAM_TEST_LABELS.get(exercise_id, [])
+    labels = (
+        final_test_labels(exercise_id)
+        if is_final_exercise(exercise_id)
+        else PROGRAM_TEST_LABELS.get(exercise_id, [])
+    )
     if one_based_index > len(labels):
         return None
     return labels[one_based_index - 1]
@@ -641,11 +648,12 @@ def _overall_failure_reason(failures: list[tuple[str, str, str]]) -> str:
 def grade_pushed(workspace: Path) -> GradeResult:
     with session_lock(workspace):
         state = load_state(workspace)
-        expected_count = int(exam_config().get("exercises_per_exam", 10))
+        session_config = exam_format_config(state.exam_format)
+        expected_count = int(session_config.get("exercises_per_exam", 10))
         if state.mode == "exam" and len(state.selected_exercises) != expected_count:
             raise SessionError(
                 "Legacy exam workspace detected; run exam-reset --yes "
-                "to start the 10-exercise format"
+                f"to start the {expected_count}-exercise {state.exam_format} format"
             )
         if not state.current_exercise:
             raise SessionFinished("This exam is already complete; nothing was graded")
@@ -744,10 +752,10 @@ def _accept_exercise(workspace: Path, state, exercise_id: str) -> None:
     clear_cooldown(state)
     if exercise_id not in state.passed_exercises:
         state.passed_exercises.append(exercise_id)
-    config = exam_config()
     old_score = state.score
     state.score = min(
-        100, state.score + int(config.get("points_per_exercise", 10))
+        state.score_target,
+        state.score + points_for_level(state.exam_format, state.current_level),
     )
     event(
         workspace,
@@ -756,7 +764,10 @@ def _accept_exercise(workspace: Path, state, exercise_id: str) -> None:
         level=state.current_level,
     )
     event(workspace, "score_change", old=old_score, new=state.score)
-    if state.score >= 100 or state.current_index >= len(state.selected_exercises) - 1:
+    if (
+        state.score >= state.score_target
+        or state.current_index >= len(state.selected_exercises) - 1
+    ):
         state.current_exercise = ""
         state.finished = True
         state.finished_at = datetime.now(UTC).isoformat()

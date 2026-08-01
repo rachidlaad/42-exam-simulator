@@ -12,6 +12,7 @@ from exam_simulator import __version__
 from exam_simulator.catalog import CATALOG, get_exercise
 from exam_simulator.config import exam_config
 from exam_simulator.function_tests import harnesses
+from exam_simulator.final_catalog import final_program_tests, is_final_exercise
 from exam_simulator.grader import GradeResult, PROGRAM_TESTS, grade_snapshot
 from exam_simulator.session import load_state, save_state
 from exam_simulator.scheduler import canonical_exercise_key, select_exercises
@@ -29,17 +30,20 @@ def test_master_catalog_contains_every_source_exercise() -> None:
     ]
     assert len(source_exercises) == 68
     assert len({item["id"] for item in source_exercises}) == 68
-    assert len(CATALOG) == 72
+    assert len(CATALOG) == 180
     assert len(list((catalog_path.parent / "subjects").glob("*.txt"))) == 72
 
 
 def test_every_gradable_exercise_has_a_hidden_grader() -> None:
     gradable = [exercise for exercise in CATALOG if exercise.gradable]
-    assert len(gradable) == 61
+    assert len(gradable) == 169
     for exercise in gradable:
         if exercise.type == "program":
-            assert exercise.id in PROGRAM_TESTS
-            assert PROGRAM_TESTS[exercise.id]
+            if is_final_exercise(exercise.id):
+                assert final_program_tests(exercise.id)
+            else:
+                assert exercise.id in PROGRAM_TESTS
+                assert PROGRAM_TESTS[exercise.id]
         else:
             assert harnesses(exercise.id)
     assert not get_exercise("brainfuck").gradable
@@ -53,6 +57,11 @@ def test_master_exam_configuration() -> None:
     assert config["points_per_exercise"] == 10
     assert len(config["difficulty_plan"]) == 10
     assert config["malloc_exercises_at_end"] == 2
+    final = config["final_exam"]
+    assert final["duration_seconds"] == 8 * 60 * 60
+    assert final["exercises_per_exam"] == 20
+    assert len(final["difficulty_plan"]) == 20
+    assert final["malloc_exercises_at_end"] == 0
 
 
 def test_new_exam_has_ten_exercises_and_four_hours(tmp_path: Path) -> None:
@@ -66,7 +75,7 @@ def test_new_exam_has_ten_exercises_and_four_hours(tmp_path: Path) -> None:
 
 
 def test_master_version() -> None:
-    assert __version__ == "1.2.0"
+    assert __version__ == "2.0.0"
 
 
 @pytest.mark.parametrize("minimum_level", [1, 2, 3, 4])

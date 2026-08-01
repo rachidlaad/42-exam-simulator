@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 
 from .config import find_data_file
+from .final_catalog import final_exercises, final_subject, is_final_exercise
 from .models import Exercise
 
 
@@ -32,6 +33,7 @@ def load_catalog() -> list[Exercise]:
             value["type"] = "function"
         value["test_module"] = exercise_id if value["gradable"] else ""
         exercises.append(Exercise.from_dict(value))
+    exercises.extend(final_exercises())
     return exercises
 
 
@@ -46,5 +48,7 @@ def get_exercise(exercise_id: str) -> Exercise:
 
 
 def get_subject(exercise_id: str) -> str:
+    if is_final_exercise(exercise_id):
+        return final_subject(exercise_id)
     exercise = get_exercise(exercise_id)
     return (SUBJECTS_PATH / exercise.subject_file).read_text(encoding="utf-8")
